@@ -1060,13 +1060,6 @@ code {
   margin: 0;
 }
 
-.warning-callout {
-  border-left: 3px solid #ef4444;
-  padding-left: 0.75rem;
-  color: #f87171;
-  font-size: 0.88rem;
-}
-
 .subtle-note {
   font-size: 0.84rem;
   color: var(--text-muted);
