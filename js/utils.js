@@ -62,18 +62,6 @@ export function extractDateFromFilename(filename) {
   return "Unknown";
 }
 
-export function formatDatePrefix(timestampStr) {
-  if (!timestampStr) return "";
-  try {
-    const d = new Date(timestampStr);
-    if (isNaN(d.getTime())) return "";
-    const pad = (n) => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}`;
-  } catch {
-    return "";
-  }
-}
-
 export async function initSql() {
   if (!state.sqlEngine) {
     state.sqlEngine = await initSqlJs({

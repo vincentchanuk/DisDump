@@ -5,7 +5,6 @@ import {
   getCategory,
   normalizeDiscordUrl,
   extractDateFromFilename,
-  formatDatePrefix,
   initSql,
   getSubfolder,
   clearAllBlobUrls,
@@ -18,18 +17,21 @@ import { openCompletionModal } from "./modals.js";
 
 export async function extractAllAttachments(file, maxLimit = null) {
   const manifest = [];
-  const seenIds = new Set();
+  const seen = new Map();
   const attachmentUrlRegex = /https?:\/\/(?:cdn\.discordapp\.com|media\.discordapp\.net)\/attachments\/([0-9]+)\/([0-9]{1,20})\/([^\s"',?]+)(?:\?[^\s"',]*)?/gi;
 
+  // Lists each attachment ID once. The original record beats links pasted in
+  // message text; between links, the latest expiry wins since old ones are dead.
   // Returns true once maxLimit is reached.
-  function addAttachments(text, timestamp) {
+  function addAttachments(text, timestamp, isRecord) {
     for (const [fullUrl, , attachId, originalName] of text.matchAll(attachmentUrlRegex)) {
-      if (seenIds.has(attachId)) continue;
-      seenIds.add(attachId);
+      const rank = isRecord ? Infinity : parseInt(fullUrl.match(/[?&]ex=([0-9a-f]+)/i)?.[1] || "0", 16);
+      const previous = seen.get(attachId);
+      if (previous && rank <= previous.rank) continue;
 
-      const { filename, ext } = buildAttachmentName(attachId, normalizeDiscordUrl(originalName), formatDatePrefix(timestamp));
-      manifest.push({
-        id: manifest.length,
+      const { filename, ext } = buildAttachmentName(attachId, normalizeDiscordUrl(originalName), timestamp);
+      const item = {
+        id: previous ? previous.id : manifest.length,
         filename,
         originalName,
         ext,
@@ -40,7 +42,9 @@ export async function extractAllAttachments(file, maxLimit = null) {
         fileHandle: null,
         ocrText: "",
         visualTags: ""
-      });
+      };
+      manifest[item.id] = item;
+      seen.set(attachId, { id: item.id, rank });
 
       if (maxLimit && manifest.length >= maxLimit) return true;
     }
@@ -67,8 +71,8 @@ export async function extractAllAttachments(file, maxLimit = null) {
               if (Array.isArray(messages)) {
                 for (const msg of messages) {
                   const timestamp = msg.Timestamp || msg.timestamp || "";
-                  const content = (msg.Contents || msg.content || "") + " " + (msg.Attachments || "");
-                  if (addAttachments(content, timestamp)) {
+                  if (addAttachments(String(msg.Contents || msg.content || ""), timestamp, false) ||
+                      addAttachments(String(msg.Attachments || ""), timestamp, true)) {
                     resolve(manifest.slice(0, maxLimit));
                     return;
                   }
@@ -77,7 +81,7 @@ export async function extractAllAttachments(file, maxLimit = null) {
               }
             } catch {}
 
-            if (addAttachments(rawContent, "")) resolve(manifest.slice(0, maxLimit));
+            if (addAttachments(rawContent, "", false)) resolve(manifest.slice(0, maxLimit));
           }
         };
         entry.start();
