@@ -48,7 +48,7 @@ export function openCompletionModal(type, result = null) {
     dom.modalBody.innerHTML = `
       <p><strong>${summary}</strong></p>
       ${saved ? "<p>Saved files are sorted by type in your <code>disdump-download</code> folder.</p>" : ""}
-      ${unavailable ? "<p>Unavailable files were deleted from Discord or can no longer be accessed.</p>" : ""}
+      ${unavailable ? "<p>Unavailable files were deleted from Discord or their links have expired.</p>" : ""}
       ${storageFull ? "<p>The export stopped early. Free up space or pick another drive, then run it again.</p>" : ""}
       ${failed && !storageFull ? "<p>Failed files hit a network, server or disk error. Run the export again to retry.</p>" : ""}
       <p class="subtle-note">
