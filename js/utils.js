@@ -102,6 +102,13 @@ export function getSanitizedTagsList(tagsString) {
     });
 }
 
+export function createTagBadge(tag) {
+  const badge = document.createElement("span");
+  badge.className = "tag-badge";
+  badge.textContent = tag;
+  return badge;
+}
+
 export async function resolveItemBlob(item) {
   if (item.blobUrl) {
     if (state.blobCache.has(item)) {

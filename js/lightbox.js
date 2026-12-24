@@ -1,6 +1,6 @@
 import { state } from "./state.js";
 import { dom } from "./dom.js";
-import { resolveItemBlob, getSanitizedTagsList } from "./utils.js";
+import { resolveItemBlob, getSanitizedTagsList, createTagBadge } from "./utils.js";
 
 export function resetImageZoomPan() {
   state.zoomScale = 1;
@@ -57,9 +57,11 @@ export async function openLightbox(item, showTags = true) {
     dom.paneVisualTagsSection.classList.remove("hidden");
     dom.paneOcrTextSection.classList.remove("hidden");
     const validTags = getSanitizedTagsList(item.visualTags);
-    dom.lightboxVisualTags.innerHTML = validTags.length > 0
-      ? validTags.map(t => `<span class="tag-badge">${t}</span>`).join("")
-      : `<span class="tag-none">None detected</span>`;
+    if (validTags.length > 0) {
+      dom.lightboxVisualTags.replaceChildren(...validTags.map(createTagBadge));
+    } else {
+      dom.lightboxVisualTags.innerHTML = `<span class="tag-none">None detected</span>`;
+    }
     dom.lightboxOcrText.textContent = item.ocrText || "No text indexed.";
   } else {
     dom.paneVisualTagsSection.classList.add("hidden");

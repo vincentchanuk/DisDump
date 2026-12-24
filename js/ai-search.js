@@ -1,6 +1,6 @@
 import { state, ITEMS_PER_PAGE } from "./state.js";
 import { dom } from "./dom.js";
-import { formatNumber, resolveItemBlob, getSanitizedTagsList } from "./utils.js";
+import { formatNumber, resolveItemBlob, getSanitizedTagsList, createTagBadge } from "./utils.js";
 import { updateSliderHighlightBar } from "./raw-browser.js";
 import { openLightbox } from "./lightbox.js";
 
@@ -129,25 +129,39 @@ export function renderAiGrid(items) {
     else placeholderThumb = `<div class="generic-file-icon">📄</div>`;
 
     const cleanTags = getSanitizedTagsList(item.visualTags);
-    const tagsHtml = cleanTags.slice(0, 3).map(t => `<span class="tag-badge">${t}</span>`).join("");
 
     card.innerHTML = `
       <div class="media-thumb">${placeholderThumb}</div>
       <div class="card-info">
-        <div class="card-title-text" title="${item.filename}">${item.filename}</div>
-        <div class="card-date-text">${item.timestamp}</div>
-        <div class="card-tag-row">${tagsHtml}</div>
+        <div class="card-title-text"></div>
+        <div class="card-date-text"></div>
+        <div class="card-tag-row"></div>
       </div>
     `;
+
+    const titleText = card.querySelector(".card-title-text");
+    titleText.title = item.filename;
+    titleText.textContent = item.filename;
+    card.querySelector(".card-date-text").textContent = item.timestamp;
+    card.querySelector(".card-tag-row").replaceChildren(...cleanTags.slice(0, 3).map(createTagBadge));
 
     const thumbContainer = card.querySelector(".media-thumb");
     if (item.category === "image" || item.category === "video") {
       resolveItemBlob(item).then(url => {
         if (url && thumbContainer) {
           if (item.category === "image") {
-            thumbContainer.innerHTML = `<img src="${url}" alt="${item.filename}" loading="lazy" decoding="async" />`;
+            const img = document.createElement("img");
+            img.alt = item.filename;
+            img.loading = "lazy";
+            img.decoding = "async";
+            img.src = url;
+            thumbContainer.replaceChildren(img);
           } else {
-            thumbContainer.innerHTML = `<video src="${url}" muted preload="metadata"></video>`;
+            const video = document.createElement("video");
+            video.muted = true;
+            video.preload = "metadata";
+            video.src = url;
+            thumbContainer.replaceChildren(video);
           }
         }
       });
