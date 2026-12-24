@@ -92,7 +92,10 @@ export async function findSavedAttachments(items, { rootHandle, signal, onProgre
   for (let i = 0; i < found.length; i += SIZE_CHECK_BATCH) {
     signal.throwIfAborted();
     const batch = found.slice(i, i + SIZE_CHECK_BATCH);
-    const sizes = await Promise.all(batch.map(({ handle }) => handle.getFile().then((file) => file.size, () => 0)));
+    const sizes = await Promise.all(batch.map(({ handle }) => handle.getFile().then((file) => file.size, (err) => {
+      if (err.name === "NotFoundError") return 0;
+      throw new Error(`Could not read ${handle.name}: ${err.message}`, { cause: err });
+    })));
     batch.forEach(({ item, handle }, j) => {
       if (!sizes[j]) return;
       item.fileHandle = handle;
