@@ -1284,6 +1284,11 @@ code {
   letter-spacing: 0.5px;
 }
 
+.footer-note {
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+
 .footer-links {
   display: flex;
   align-items: center;
