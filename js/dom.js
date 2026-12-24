@@ -49,11 +49,6 @@ export const dom = {
   btnRawNextPageBottom: document.getElementById("btnRawNextPageBottom"),
 
   // Tab 3: AI Search
-  cloudScannerCard: document.getElementById("cloudScannerCard"),
-  localHostBanner: document.getElementById("localHostBanner"),
-  cloudZipInput: document.getElementById("cloudZipInput"),
-  lblCloudZip: document.getElementById("lblCloudZip"),
-  btnStartCloudScan: document.getElementById("btnStartCloudScan"),
   aiSearchInput: document.getElementById("aiSearchInput"),
   btnClearAiSearch: document.getElementById("btnClearAiSearch"),
   aiIndexStatus: document.getElementById("aiIndexStatus"),
@@ -91,7 +86,6 @@ export const dom = {
   modalTag: document.getElementById("modalTag"),
   modalTitle: document.getElementById("modalTitle"),
   modalBody: document.getElementById("modalBody"),
-  btnOpenSupportModal: document.getElementById("btnOpenSupportModal"),
   btnOpenLocalDemoInfo: document.getElementById("btnOpenLocalDemoInfo"),
   btnCloseSupportModal: document.getElementById("btnCloseSupportModal"),
 

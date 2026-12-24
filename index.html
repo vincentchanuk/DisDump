@@ -91,7 +91,7 @@
         "name": "Is it safe to load my Discord data package into DisDump?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes. The core extraction process runs 100% locally in your web browser. Your message logs, DMs, and personal info are never uploaded to any server; your browser fetches attachments directly from Discord's CDN. The optional cloud demo tab only sends attachment URLs to a remote GPU worker if you explicitly choose to test OCR tagging."
+          "text": "Yes. DisDump reads your export locally in your web browser. Your message logs, DMs, and personal info are never uploaded; your browser fetches attachments directly from Discord's CDN. The public site uses Cloudflare Web Analytics to measure page visits and performance, and does not send it any export data."
         }
       },
       {
@@ -395,7 +395,7 @@
             </summary>
             <div class="faq-answer">
               <p>
-                <strong>Yes, 100%.</strong> The core extraction process runs entirely client-side inside your web browser. None of your message history, DMs, tokens, or personal information are ever uploaded to any remote server or third party. Your browser connects directly to Discord's official CDN to download the media files. (The separate, optional Cloud Demo tab only sends attachment URLs to a remote GPU worker if you explicitly choose to test OCR tagging).
+                <strong>Yes, 100%.</strong> DisDump reads your export entirely client-side inside your web browser. None of your message history, DMs, tokens, or personal information are ever uploaded. Your browser connects directly to Discord's official CDN to download the media files. The public site uses Cloudflare Web Analytics to measure page visits and performance, and does not send it any export data.
               </p>
             </div>
           </details>
@@ -555,41 +555,11 @@
 
     <!-- TAB 3: LABEL SEARCH -->
     <main id="tabAiSearch" class="screen-view">
-      <!-- Experimental Cloud Demo Scanner Card -->
-      <section id="cloudScannerCard" class="cloud-demo-card">
-        <div class="card-header-flex">
-          <div>
-            <div class="card-tag-row">
-              <span class="tag-experimental-inline">Experimental</span>
-              <h3>Free Cloud GPU Label Indexer (First 100 Images)</h3>
-            </div>
-            <p>Test Qwen2.5-VL OCR and visual search on our cloud GPU worker. Pick your <code>package.zip</code>, then select your existing <code>disdump-download</code> folder to write <code>demo.db</code> and preview labels.</p>
-          </div>
-          <div class="demo-cta-actions">
-            <button id="btnOpenSupportModal" class="btn btn-secondary btn-sm">
-              <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"></circle>
-                <line x1="12" y1="16" x2="12" y2="12"></line>
-                <line x1="12" y1="8" x2="12.01" y2="8"></line>
-              </svg>
-              About Demo
-            </button>
-            <label for="cloudZipInput" class="btn btn-primary btn-sm" id="lblCloudZip">
-              1. Choose <code>package.zip</code>
-            </label>
-            <input type="file" id="cloudZipInput" accept=".zip" style="display: none;" />
-            <button id="btnStartCloudScan" class="btn btn-accent btn-sm hidden">
-              2. Select <code>disdump-download</code> Folder & Scan
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Localhost Banner -->
-      <section id="localHostBanner" class="local-host-banner hidden">
+      <!-- Local Indexing Banner -->
+      <section class="local-index-banner">
         <div class="banner-flex">
           <div>
-            <strong>Offline Mode Active:</strong> Run <code>python qwen-rtx.py</code> to index your screenshots locally with GPU-accelerated OCR and visual tags.
+            <strong>Search your own images:</strong> Run <code>python qwen-rtx.py</code> on your computer (NVIDIA GPU required) to add OCR and visual tags, then open the folder here. Until then, this tab shows a sample gallery.
           </div>
           <div class="local-banner-actions">
             <button id="btnOpenLocalDemoInfo" class="btn btn-sm btn-secondary">
@@ -598,13 +568,13 @@
                 <line x1="12" y1="16" x2="12" y2="12"></line>
                 <line x1="12" y1="8" x2="12.01" y2="8"></line>
               </svg>
-              About Demo
+              About Sample
             </button>
-            <a href="https://github.com/wyOmar/DisDump" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-light">
+            <a href="https://github.com/wyOmar/DisDump/tree/main/label-script" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-light">
               <svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/>
               </svg>
-              GitHub
+              Get the Script
             </a>
           </div>
         </div>
@@ -800,13 +770,13 @@
     </div>
   </div>
 
-  <!-- DEMO / COMPLETION INFO MODAL -->
+  <!-- SAMPLE / COMPLETION INFO MODAL -->
   <div id="supportModal" class="lightbox-backdrop hidden">
     <div class="support-modal-card">
       <div class="support-modal-header">
         <div class="modal-title-row">
-          <span class="tag-experimental-inline" id="modalTag">Experimental Cloud Demo</span>
-          <h3 id="modalTitle">Label Indexing Demo (100~ Images)</h3>
+          <span class="tag-experimental-inline" id="modalTag">Sample Gallery</span>
+          <h3 id="modalTitle">About the Pre-Indexed Images</h3>
         </div>
         <button id="btnCloseSupportModal" class="btn-close-modal" aria-label="Close">&times;</button>
       </div>

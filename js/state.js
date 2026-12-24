@@ -1,8 +1,5 @@
-export const VPS_BASE_URL = "";
 export const ITEMS_PER_PAGE = 100;
 export const MAX_BLOB_CACHE = 250;
-
-export const IS_LOCAL_HOST = ["localhost", "127.0.0.1", "", "::1"].includes(window.location.hostname);
 
 export const JUNK_TAGS = new Set([
   "none", "unknown", "n/a", "null", "undefined", "other",
@@ -25,8 +22,6 @@ export const state = {
   hasIndexedDbLoaded: false,
   currentExportDirHandle: null,
   isExtractionRunning: false,
-  isCloudScanningRunning: false,
-  activeCloudJobId: null,
   hasShownLabelDemoModal: false,
 
   allMediaRegistry: [],
@@ -58,7 +53,6 @@ export const state = {
   aiFilterEndDate: null,
 
   selectedZipFile: null,
-  selectedCloudZip: null,
   folderHandleCache: new Map(),
   blobCache: new Map(),
 
