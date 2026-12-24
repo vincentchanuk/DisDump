@@ -1,6 +1,6 @@
 # Vendored files
 
-DisDump serves these itself, so no third party can change the code or fonts that run next to a user's Discord export. Each file is an unmodified copy from the npm package named below. `fonts/fonts.css` is ours, adapted from the `wght.css` in the two font packages.
+DisDump serves these libraries and fonts itself, so a third-party CDN cannot change them. The production site still loads the Cloudflare Web Analytics script from Cloudflare. Each file is an unmodified copy from the npm package named below. `fonts/fonts.css` is ours, adapted from the `wght.css` in the two font packages.
 
 | Package | Licence | Files |
 | --- | --- | --- |
