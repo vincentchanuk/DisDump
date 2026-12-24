@@ -53,7 +53,7 @@ export function openCompletionModal(type, result = null) {
       ${storageFull ? "<p>The export stopped early. Free up space, then run the export again with the same folder to resume.</p>" : ""}
       ${failed && !storageFull ? "<p>Failed files hit a network, server or disk error. Run the export again with the same folder to download only what is missing.</p>" : ""}
       <p class="subtle-note">
-        DisDump is 100% free and open-source. If it helped you recover your memories, consider supporting the project or joining the community:
+        DisDump is free, and its source code is public on GitHub. If it helped you recover your memories, consider supporting the project or joining the community:
       </p>
       <div class="support-action-row">
         <a href="https://github.com/wyOmar/DisDump" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-modal-action">

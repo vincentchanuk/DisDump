@@ -90,7 +90,13 @@ export const dom = {
   btnOpenLocalDemoInfo: document.getElementById("btnOpenLocalDemoInfo"),
   btnCloseSupportModal: document.getElementById("btnCloseSupportModal"),
 
+  browserNotice: document.getElementById("browserNotice"),
+  browserNoticeTitle: document.getElementById("browserNoticeTitle"),
+  browserNoticeText: document.getElementById("browserNoticeText"),
   browserWarningModal: document.getElementById("browserWarningModal"),
+  browserWarningTitle: document.getElementById("browserWarningTitle"),
+  browserWarningText: document.getElementById("browserWarningText"),
+  browserWarningBraveNote: document.getElementById("browserWarningBraveNote"),
   btnCloseBrowserWarning: document.getElementById("btnCloseBrowserWarning"),
   btnAcknowledgeBrowserWarning: document.getElementById("btnAcknowledgeBrowserWarning"),
 

@@ -185,6 +185,15 @@ export function handleAiPageChange(newPage) {
 }
 
 export function setupAiSearchEvents() {
+  // The full placeholder does not fit in the search box on a phone.
+  const fullPlaceholder = dom.aiSearchInput.placeholder;
+  const phoneWidth = window.matchMedia("(max-width: 600px)");
+  const updatePlaceholder = () => {
+    dom.aiSearchInput.placeholder = phoneWidth.matches ? "Search tags and text" : fullPlaceholder;
+  };
+  phoneWidth.addEventListener("change", updatePlaceholder);
+  updatePlaceholder();
+
   let aiDebounceTimer;
   dom.aiSearchInput.addEventListener("input", (e) => {
     clearTimeout(aiDebounceTimer);
