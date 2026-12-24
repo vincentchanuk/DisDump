@@ -108,7 +108,7 @@ export function renderAiGrid(items) {
     if (!state.hasIndexedDbLoaded && state.allMediaRegistry.length > 0) {
       dom.aiEmptyMessage.innerHTML = `
         <strong>No AI Database Found (screenshots.db / demo.db)</strong><br><br>
-        Your media is loaded in My Attachments. To enable Label Search for your files, run <code>python qwen-rtx.py</code> on your GPU or use our 100-image cloud demo above.
+        Your media is loaded in My Attachments. To enable Label Search for your files, run <code>python qwen-rtx.py</code> on your GPU, then open the folder again.
       `;
     } else {
       dom.aiEmptyMessage.textContent = "No matching tagged media found.";

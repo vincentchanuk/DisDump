@@ -739,42 +739,8 @@ code {
 
 .page-input:focus { border-color: var(--blurple); }
 
-/* Cloud Demo & Local Host Cards */
-.cloud-demo-card {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-subtle);
-  border-left: 4px solid var(--green);
-  padding: 1.25rem 1.5rem;
-  border-radius: 8px;
-  margin-bottom: 1.25rem;
-}
-
-.card-header-flex { display: flex; justify-content: space-between; align-items: center; gap: 1.25rem; flex-wrap: wrap; }
-.card-tag-row { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.2rem; }
-.card-header-flex h3 { font-size: 1rem; color: var(--text-header); }
-.card-header-flex p { font-size: 0.82rem; color: var(--text-muted); }
-
-/* Action Container with Aligned Button Heights */
-.demo-cta-actions {
-  display: flex;
-  gap: 0.65rem;
-  align-items: center;
-}
-
-.demo-cta-actions .btn-sm {
-  height: 32px;
-  line-height: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.demo-cta-actions .btn-sm code {
-  padding: 0.1rem 0.3rem;
-  font-size: 0.82em;
-}
-
-.local-host-banner {
+/* Local Indexing Banner */
+.local-index-banner {
   background: var(--bg-secondary);
   border: 1px solid var(--border-subtle);
   border-left: 4px solid var(--blurple);
@@ -1027,7 +993,7 @@ code {
 
 .card-date-text { font-size: 0.7rem; color: var(--text-muted); font-family: "JetBrains Mono", monospace; }
 
-.card-tag-row { display: flex; gap: 0.25rem; flex-wrap: wrap; }
+.card-tag-row { display: flex; align-items: center; gap: 0.25rem; flex-wrap: wrap; margin-bottom: 0.2rem; }
 .tag-badge {
   font-size: 0.65rem;
   background: var(--bg-tertiary);

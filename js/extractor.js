@@ -13,7 +13,6 @@ import {
 } from "./utils.js";
 import { updateTimelineBounds, updateRawPaginationUI, applyRawFiltersAndPaginate } from "./raw-browser.js";
 import { updateAiTimelineBounds } from "./ai-search.js";
-import { updateCloudScannerVisibility } from "./cloud-scanner.js";
 import { openCompletionModal } from "./modals.js";
 
 export async function extractAllAttachments(file, maxLimit = null) {
@@ -167,7 +166,7 @@ export async function openExistingFolder(providedHandle = null) {
     } catch {
       try {
         dbFileHandle = await targetHandle.getFileHandle("demo.db");
-        dbSourceName = "demo.db (Cloud Demo Index)";
+        dbSourceName = "demo.db (Previous Demo Index)";
       } catch {}
     }
 
@@ -188,8 +187,6 @@ export async function openExistingFolder(providedHandle = null) {
         console.warn("Could not query SQLite table", err);
       }
     }
-
-    updateCloudScannerVisibility();
 
     const dirEntries = [];
     for await (const entry of targetHandle.values()) {
@@ -304,10 +301,10 @@ export async function loadDemoVault() {
 
       updateAiTimelineBounds();
       renderBadgeUI();
-      dom.aiIndexStatus.textContent = `Pre-Loaded Demo Index (${state.demoMediaRegistry.length} items ready)`;
+      dom.aiIndexStatus.textContent = `Sample Gallery (${state.demoMediaRegistry.length} items)`;
     }
   } catch (err) {
-    dom.aiIndexStatus.textContent = "No database loaded. Open an export folder or run GPU scan.";
+    dom.aiIndexStatus.textContent = "No database loaded. Open a folder indexed with qwen-rtx.py.";
   }
 }
 
