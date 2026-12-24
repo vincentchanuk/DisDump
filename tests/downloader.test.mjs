@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { downloadAttachments } from "../js/downloader.js";
+import { downloadAttachments, findSavedAttachments } from "../js/downloader.js";
 
 // Mimics the File System Access API: data only lands in the file on close().
 function fakeFolder({ failWrite } = {}) {
@@ -93,4 +93,19 @@ test("one 429 pauses every worker for Retry-After", async () => {
   });
   assert.equal(result.saved, 60);
   assert.deepEqual(tooEarly, []);
+});
+
+test("only non-empty files with the expected name count as already saved", async () => {
+  const sizes = { "file-0.png": 4, "file-1.png": 0, "file-2.png.crswap": 4, "unrelated.png": 4 };
+  const handles = Object.entries(sizes).map(([name, size]) => ({ kind: "file", name, getFile: async () => ({ size }) }));
+  const rootHandle = {
+    async getDirectoryHandle(name) {
+      if (name !== "png") throw new DOMException("missing", "NotFoundError");
+      return { async *values() { yield* handles; } };
+    }
+  };
+  const items = [...makeItems(3), { filename: "clip.mp4", ext: "mp4" }];
+  const saved = await findSavedAttachments(items, { rootHandle, signal: new AbortController().signal, onProgress() {} });
+  assert.deepEqual(saved, [items[0]]);
+  assert.equal(items[0].fileHandle, handles[0]);
 });

@@ -14,7 +14,7 @@ import { buildAttachmentName } from "./attachment-name.js";
 import { updateTimelineBounds, updateRawPaginationUI, applyRawFiltersAndPaginate } from "./raw-browser.js";
 import { updateAiTimelineBounds, applyAiFiltersAndPaginate } from "./ai-search.js";
 import { openCompletionModal } from "./modals.js";
-import { downloadAttachments } from "./downloader.js";
+import { downloadAttachments, findSavedAttachments } from "./downloader.js";
 
 const CORRUPT_ZIP_MESSAGE = "This zip file is corrupt or incomplete. Download package.zip from Discord again and retry.";
 
@@ -362,11 +362,13 @@ function setExtractionRunning(running) {
   dom.btnStartExportPipeline.disabled = running;
 }
 
-function describeExportResult({ total, saved, unavailable, failed }) {
-  const parts = [`${formatNumber(saved)} saved`];
+function describeExportResult({ total, alreadySaved, saved, unavailable, failed }) {
+  const parts = [];
+  if (alreadySaved) parts.push(`${formatNumber(alreadySaved)} already saved`);
+  if (saved || !alreadySaved) parts.push(`${formatNumber(saved)} saved`);
   if (unavailable) parts.push(`${formatNumber(unavailable)} unavailable`);
   if (failed) parts.push(`${formatNumber(failed)} failed`);
-  const remaining = total - saved - unavailable - failed;
+  const remaining = total - alreadySaved - saved - unavailable - failed;
   if (remaining) parts.push(`${formatNumber(remaining)} not downloaded`);
   return parts.join(" • ");
 }
@@ -479,7 +481,10 @@ export function setupExtractorEvents() {
           mode: "readwrite",
           startIn: "downloads"
         });
-        state.currentExportDirHandle = await parentDirHandle.getDirectoryHandle("disdump-download", { create: true });
+        // Picking disdump-download itself resumes it instead of nesting another one inside.
+        state.currentExportDirHandle = parentDirHandle.name === "disdump-download"
+          ? parentDirHandle
+          : await parentDirHandle.getDirectoryHandle("disdump-download", { create: true });
         
         clearAllBlobUrls();
         state.allMediaRegistry = [];
@@ -500,19 +505,41 @@ export function setupExtractorEvents() {
         const manifest = await extractAllAttachments(state.selectedZipFile, null, controller.signal);
         const totalFiles = manifest.length;
         if (!totalFiles) throw new Error("No Discord attachments were found in this zip. Make sure your data request included Messages.");
-        dom.dlStatusTitle.textContent = `Downloading & sorting ${formatNumber(totalFiles)} attachments...`;
+
+        dom.dlStatusTitle.textContent = "Checking for files already saved...";
+        const alreadySavedItems = await findSavedAttachments(manifest, {
+          rootHandle: state.currentExportDirHandle,
+          signal: controller.signal,
+          onProgress(checked, found) {
+            dom.dlStatusDetail.textContent = `Checked ${formatNumber(checked)} of ${formatNumber(found)} existing files`;
+          }
+        });
+        const alreadySaved = alreadySavedItems.length;
+        const missing = manifest.filter((item) => !item.fileHandle);
+
+        for (const item of alreadySavedItems) {
+          state.rawCategoryCounts[item.category] = (state.rawCategoryCounts[item.category] || 0) + 1;
+          state.allMediaRegistry.push(item);
+        }
+        if (alreadySaved && missing.length) {
+          renderBadgeUI();
+          applyRawFiltersAndPaginate();
+          dom.dlProgressBar.style.width = `${((alreadySaved / totalFiles) * 100).toFixed(1)}%`;
+        }
+        dom.dlStatusTitle.textContent = `Downloading & sorting ${formatNumber(missing.length)} attachments...`;
+        dom.dlStatusDetail.textContent = alreadySaved ? `${formatNumber(alreadySaved)} already saved` : "";
 
         let lastUiUpdate = Date.now();
-        let hasRenderedLiveInitialBatch = false;
+        let hasRenderedLiveInitialBatch = alreadySaved >= 30;
 
-        const result = await downloadAttachments(manifest, {
+        const downloadResult = await downloadAttachments(missing, {
           controller,
           getFolder: (ext) => getSubfolder(state.currentExportDirHandle, ext),
-          onSaved(item, { saved }) {
+          onSaved(item) {
             state.rawCategoryCounts[item.category] = (state.rawCategoryCounts[item.category] || 0) + 1;
             state.allMediaRegistry.push(item);
 
-            if (!hasRenderedLiveInitialBatch && saved >= 30) {
+            if (!hasRenderedLiveInitialBatch && state.allMediaRegistry.length >= 30) {
               hasRenderedLiveInitialBatch = true;
               applyRawFiltersAndPaginate();
             }
@@ -525,9 +552,10 @@ export function setupExtractorEvents() {
             const now = Date.now();
             if (now - lastUiUpdate <= 200) return;
             lastUiUpdate = now;
-            const pct = (((saved + unavailable + failed) / totalFiles) * 100).toFixed(1);
+            const processed = alreadySaved + saved + unavailable + failed;
+            const pct = ((processed / totalFiles) * 100).toFixed(1);
             dom.dlProgressBar.style.width = `${pct}%`;
-            dom.dlStatusDetail.textContent = `${pct}% • ${describeExportResult({ total: saved + unavailable + failed, saved, unavailable, failed })}`;
+            dom.dlStatusDetail.textContent = `${pct}% • ${describeExportResult({ total: processed, alreadySaved, saved, unavailable, failed })}`;
             renderBadgeUI();
 
             if (hasRenderedLiveInitialBatch) {
@@ -537,10 +565,12 @@ export function setupExtractorEvents() {
           }
         });
 
+        const result = { ...downloadResult, total: totalFiles, alreadySaved };
+
         if (result.storageFull) dom.dlStatusTitle.textContent = "Export stopped: storage is full";
         else if (cancelled) dom.dlStatusTitle.textContent = "Export cancelled";
         else dom.dlStatusTitle.textContent = result.failed ? "Export finished with errors" : "Export finished";
-        dom.dlStatusDetail.textContent = describeExportResult(result);
+        dom.dlStatusDetail.textContent = describeExportResult(result) + (cancelled ? " • Run the export again to resume" : "");
         if (!cancelled && !result.storageFull) dom.dlProgressBar.style.width = "100%";
         
         renderBadgeUI();

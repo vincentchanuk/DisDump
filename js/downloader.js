@@ -1,5 +1,6 @@
 const CONCURRENCY = 16;
 const MAX_ATTEMPTS = 5;
+const SIZE_CHECK_BATCH = 100;
 const MAX_RETRY_AFTER_MS = 60 * 60 * 1000;
 
 class DiskWriteError extends Error {
@@ -58,6 +59,53 @@ async function streamToDisk(resp, item, getFolder) {
     }
     throw err;
   }
+}
+
+/**
+ * Returns the items already in `rootHandle`, with their file handles set.
+ * A download only leaves a non-empty file once complete, so any non-empty file counts.
+ */
+export async function findSavedAttachments(items, { rootHandle, signal, onProgress }) {
+  const itemsByFolder = new Map();
+  for (const item of items) {
+    if (!itemsByFolder.has(item.ext)) itemsByFolder.set(item.ext, new Map());
+    itemsByFolder.get(item.ext).set(item.filename, item);
+  }
+
+  const found = [];
+  for (const [ext, itemsByName] of itemsByFolder) {
+    signal.throwIfAborted();
+    try {
+      const folder = await rootHandle.getDirectoryHandle(ext);
+      for await (const handle of folder.values()) {
+        signal.throwIfAborted();
+        const item = itemsByName.get(handle.name);
+        if (item && handle.kind === "file") found.push({ item, handle });
+      }
+    } catch (err) {
+      // The folder may not exist yet. Stop on anything else rather than download it all again.
+      if (err.name !== "NotFoundError") throw err;
+    }
+  }
+
+  const saved = [];
+  for (let i = 0; i < found.length; i += SIZE_CHECK_BATCH) {
+    signal.throwIfAborted();
+    const batch = found.slice(i, i + SIZE_CHECK_BATCH);
+    const sizes = await Promise.all(batch.map(({ handle }) => handle.getFile().then((file) => file.size, (err) => {
+      if (err.name === "NotFoundError") return 0;
+      throw new Error(`Could not read ${handle.name}: ${err.message}`, { cause: err });
+    })));
+    batch.forEach(({ item, handle }, j) => {
+      if (!sizes[j]) return;
+      item.fileHandle = handle;
+      item.url = null; // Previews must not fall back to Discord.
+      saved.push(item);
+    });
+    onProgress(i + batch.length, found.length);
+  }
+  signal.throwIfAborted();
+  return saved;
 }
 
 /**
