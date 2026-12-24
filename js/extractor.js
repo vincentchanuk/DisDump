@@ -12,7 +12,7 @@ import {
 } from "./utils.js";
 import { buildAttachmentName } from "./attachment-name.js";
 import { updateTimelineBounds, updateRawPaginationUI, applyRawFiltersAndPaginate } from "./raw-browser.js";
-import { updateAiTimelineBounds } from "./ai-search.js";
+import { updateAiTimelineBounds, applyAiFiltersAndPaginate } from "./ai-search.js";
 import { openCompletionModal } from "./modals.js";
 import { downloadAttachments } from "./downloader.js";
 
@@ -332,6 +332,8 @@ export async function loadDemoVault() {
       updateAiTimelineBounds();
       renderBadgeUI();
       dom.aiIndexStatus.textContent = `Sample Gallery (${state.demoMediaRegistry.length} items)`;
+      // The tab may already be open and showing an empty grid.
+      applyAiFiltersAndPaginate();
     }
   } catch (err) {
     dom.aiIndexStatus.textContent = "No database loaded. Open a folder indexed with qwen-rtx.py.";
