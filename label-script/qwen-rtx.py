@@ -188,6 +188,8 @@ def clean_vlm_output(raw_text: str) -> tuple[str, str]:
 
     try:
         data = json.loads(clean_str, strict=False)
+        if not data.keys() & {"game_or_type", "visual_tags", "ocr_text"}:
+            raise ValueError("no label fields")
         game_title = str(data.get("game_or_type", "")).strip()
         tags = str(data.get("visual_tags", "")).strip()
         ocr_text = str(data.get("ocr_text", "")).strip()

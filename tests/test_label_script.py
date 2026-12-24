@@ -114,9 +114,13 @@ class IndexingTests(unittest.TestCase):
         self.assertEqual(self.rows(), {f"{i}.png": f"{i}.png" for i in range(8)})
 
     def test_failed_images_are_reported_and_retried(self):
-        self.add_images("a.png", "b.png", "bad.png", "unreadable.png", "prose.png", "cut.png")
+        self.add_images("a.png", "b.png", "bad.png", "unreadable.png", "prose.png", "cut.png", "error.png")
 
-        broken = {"prose.png": "Sorry, no.", "cut.png": '{"game_or_type": "Photo", "ocr_text":'}
+        broken = {
+            "prose.png": "Sorry, no.",
+            "cut.png": '{"game_or_type": "Photo", "ocr_text":',
+            "error.png": '{"error": "unable to process image"}',
+        }
 
         def generate(names):
             if "bad.png" in names:
@@ -125,11 +129,11 @@ class IndexingTests(unittest.TestCase):
 
         _, output = self.run_main(generate)
         self.assertEqual(set(self.rows()), {"a.png", "b.png"})
-        for line in ["bad.png: boom", "unreadable.png: could not read", "prose.png: the model", "cut.png: the model"]:
+        for line in ["bad.png: boom", "unreadable.png: could not read", "prose.png: the model", "cut.png: the model", "error.png: the model"]:
             self.assertIn(line, output)
 
         self.run_main(lambda names: [reply() for _ in names])
-        self.assertEqual(set(self.rows()), {"a.png", "b.png", "bad.png", "prose.png", "cut.png"})
+        self.assertEqual(set(self.rows()), {"a.png", "b.png", "bad.png", "prose.png", "cut.png", "error.png"})
 
     def test_old_blank_rows_are_retried_once(self):
         self.add_images("blank.png", "tagged.png")
