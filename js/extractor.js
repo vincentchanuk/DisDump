@@ -254,7 +254,7 @@ export async function openExistingFolder(providedHandle = null) {
 
     dom.aiIndexStatus.textContent = state.hasIndexedDbLoaded 
       ? `Loaded Local Archive (${formatNumber(state.allMediaRegistry.filter(i => i.visualTags || i.ocrText).length)} items with ${dbSourceName})`
-      : `Loaded Local Archive (${formatNumber(state.allMediaRegistry.length)} items - No SQLite database found)`;
+      : `Sample Gallery (${formatNumber(state.demoMediaRegistry.length)} items) - No index found in your folder`;
   } catch (err) {
     dom.downloadStatusBar.classList.add("hidden");
     if (err.name === "SecurityError") {
