@@ -52,11 +52,11 @@ export function applyAiFiltersAndPaginate() {
     ? state.allMediaRegistry.filter(item => item.visualTags || item.ocrText) 
     : state.demoMediaRegistry;
 
-  const tagQuery = state.aiSearchQuery.trim().toLowerCase();
+  const searchQuery = state.aiSearchQuery.trim().toLowerCase();
 
   state.aiFilteredRegistry = source.filter(item => {
     if (!state.aiSelectedCategories.has(item.category)) return false;
-    if (tagQuery && !item.visualTags.toLowerCase().includes(tagQuery)) {
+    if (searchQuery && ![item.visualTags, item.ocrText].some(text => text?.toLowerCase().includes(searchQuery))) {
       return false;
     }
     if (state.aiFilterStartDate && item.timestamp >= "2000" && item.timestamp.slice(0, 10) < state.aiFilterStartDate) return false;
