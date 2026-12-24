@@ -33,6 +33,7 @@ torch.backends.cudnn.allow_tf32 = True
 
 DB_FILE = "screenshots.db"
 BATCH_SIZE = 4  # Set to 6 or 8 on 16GB+ GPUs (RTX 4080 / 4090)
+MAX_NEW_TOKENS = 1024  # Longer replies are cut off, but the text read so far is kept
 
 # --- 1. Database Setup ---
 def init_database(db_path: str) -> sqlite3.Connection:
@@ -84,6 +85,12 @@ def init_database(db_path: str) -> sqlite3.Connection:
         END;
     """)
 
+    # Older versions saved failed images as blank rows. Drop those once so they are
+    # retried; blank rows written from now on are images the model found nothing in.
+    if cursor.execute("PRAGMA user_version").fetchone()[0] < 1:
+        cursor.execute("DELETE FROM screenshot_search WHERE ocr_text = '' AND visual_tags = ''")
+        cursor.execute("PRAGMA user_version = 1")
+
     conn.commit()
     return conn
 
@@ -118,12 +125,17 @@ GROUPINGS = {
     "gaming": ["minecraft", "valorant", "elden ring", "clash of clans", "hud", "minimap", "scoreboard", "crosshair", "inventory", "gameplay", "fps"]
 }
 
+def has_any_word(text: str, words: list[str]) -> bool:
+    # Whole words, allowing plurals and adjoining digits or underscores ("cats", "rtx4090").
+    alternatives = "|".join(map(re.escape, words))
+    return re.search(rf"(?<![^\W\d_])(?:{alternatives})(?:e?s)?(?![^\W\d_])", text) is not None
+
 def enrich_tags_with_groupings(tag_string: str) -> str:
     tags_lower = tag_string.lower()
     inferred_groups = []
     for parent_group, keywords in GROUPINGS.items():
-        if any(kw in tags_lower for kw in keywords):
-            if parent_group not in tags_lower:
+        if has_any_word(tags_lower, keywords):
+            if not has_any_word(tags_lower, [parent_group]):
                 inferred_groups.append(parent_group)
     if inferred_groups:
         return f"{', '.join(inferred_groups)}, {tag_string}"
@@ -153,17 +165,23 @@ def load_qwen_model():
 
 # --- 4. Output Parser ---
 def extract_field_fallback(raw_text: str, field_name: str) -> str:
-    pattern = rf'"{field_name}"\s*:\s*"((?:\\.|[^"\\])*)"'
+    # No closing quote is required: a reply cut off by the token limit has none.
+    pattern = rf'"{field_name}"\s*:\s*"((?:\\.|[^"\\])*)'
     match = re.search(pattern, raw_text, re.DOTALL)
     if match:
-        val = match.group(1)
-        try:
-            return val.encode().decode("unicode_escape", errors="ignore").strip()
-        except Exception:
-            return val.strip()
+        # Double any backslash that does not start a valid JSON escape, then decode.
+        val = re.sub(
+            r'(\\(?:u[0-9a-fA-F]{4}|["\\/bfnrt]))|\\',
+            lambda m: m.group(1) or r"\\",
+            match.group(1),
+        )
+        return json.loads(f'"{val}"', strict=False).strip()
     return ""
 
 def clean_vlm_output(raw_text: str) -> tuple[str, str]:
+    if not re.search(r'"(?:game_or_type|visual_tags|ocr_text)"\s*:', raw_text):
+        raise ValueError("the model returned no usable labels")
+
     ocr_text = ""
     game_title = ""
     tags = ""
@@ -208,18 +226,63 @@ def clean_vlm_output(raw_text: str) -> tuple[str, str]:
     combined_tags = ", ".join(cleaned_tokens)
     combined_tags = enrich_tags_with_groupings(combined_tags)
 
-    return ocr_text, combined_tags
+    # SQLite rejects unpaired surrogates, which a cut-off \uXXXX pair can leave behind.
+    return tuple(v.encode("utf-8", "replace").decode() for v in (ocr_text, combined_tags))
 
 # --- 5. Main Processing Loop ---
+def find_images(root_dir: Path) -> list[Path]:
+    supported_exts = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
+    image_files = []
+    for folder, subdirs, names in os.walk(root_dir):
+        folder = Path(folder)
+        # Skip hidden folders and virtual environments, whatever they are called
+        subdirs[:] = [
+            d for d in subdirs
+            if not d.startswith(".") and not (folder / d / "pyvenv.cfg").is_file()
+        ]
+        image_files.extend(
+            folder / n for n in names
+            if not n.startswith(".") and Path(n).suffix.lower() in supported_exts and (folder / n).is_file()
+        )
+    return image_files
+
+def generate_labels(model, processor, batch_messages: list) -> list[str]:
+    # Kept separate from main() so a failed batch's GPU tensors are freed before a retry.
+    prompts = [
+        processor.apply_chat_template(msg, tokenize=False, add_generation_prompt=True)
+        for msg in batch_messages
+    ]
+    image_inputs, video_inputs = process_vision_info(batch_messages)
+
+    inputs = processor(
+        text=prompts,
+        images=image_inputs,
+        videos=video_inputs,
+        padding=True,
+        return_tensors="pt",
+    ).to(model.device)
+
+    with torch.inference_mode():
+        generated_ids = model.generate(
+            **inputs,
+            max_new_tokens=MAX_NEW_TOKENS,
+            do_sample=False,
+        )
+        generated_ids_trimmed = [
+            out_ids[len(in_ids):]
+            for in_ids, out_ids in zip(inputs.input_ids, generated_ids)
+        ]
+        return processor.batch_decode(
+            generated_ids_trimmed,
+            skip_special_tokens=True,
+            clean_up_tokenization_spaces=False,
+        )
+
 def main():
     root_dir = Path.cwd()
     print(f"📂 Scanning working directory: {root_dir}")
 
-    supported_exts = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".gif"}
-    image_files = [
-        f for f in root_dir.rglob("*") 
-        if f.is_file() and f.suffix.lower() in supported_exts and not f.name.startswith(".")
-    ]
+    image_files = find_images(root_dir)
 
     if not image_files:
         print("❌ No supported images found.")
@@ -261,8 +324,17 @@ def main():
     print(f"\n🔍 Running Batched Inference (Batch Size: {BATCH_SIZE})...")
     progress = tqdm(total=len(pending_files), desc="Indexing", unit="img")
 
-    for i in range(0, len(pending_files), BATCH_SIZE):
-        batch_paths = pending_files[i:i + BATCH_SIZE]
+    batch_size = BATCH_SIZE
+    failures = []
+    # Stack of batches still to run; a batch that fails is split and pushed back.
+    batches = [pending_files[i:i + BATCH_SIZE] for i in range(0, len(pending_files), BATCH_SIZE)][::-1]
+
+    while batches:
+        batch_paths = batches.pop()
+        if len(batch_paths) > batch_size:
+            batches += [batch_paths[batch_size:], batch_paths[:batch_size]]
+            continue
+
         batch_messages = []
         valid_paths = []
 
@@ -281,70 +353,54 @@ def main():
                     }
                 ])
                 valid_paths.append(p)
-            except Exception:
-                cursor.execute(
-                    "INSERT OR REPLACE INTO screenshot_search (image_filename, ocr_text, visual_tags) VALUES (?, ?, ?)",
-                    (p.name, "", "")
-                )
+            except Exception as e:
+                failures.append((p, f"could not read image: {e}"))
                 progress.update(1)
 
         if not batch_messages:
             continue
 
+        error = None
         try:
-            prompts = [
-                processor.apply_chat_template(msg, tokenize=False, add_generation_prompt=True)
-                for msg in batch_messages
-            ]
-            image_inputs, video_inputs = process_vision_info(batch_messages)
-
-            inputs = processor(
-                text=prompts,
-                images=image_inputs,
-                videos=video_inputs,
-                padding=True,
-                return_tensors="pt",
-            ).to(model.device)
-
-            with torch.inference_mode():
-                generated_ids = model.generate(
-                    **inputs,
-                    max_new_tokens=180,
-                    do_sample=False,
-                )
-                generated_ids_trimmed = [
-                    out_ids[len(in_ids):]
-                    for in_ids, out_ids in zip(inputs.input_ids, generated_ids)
-                ]
-                output_texts = processor.batch_decode(
-                    generated_ids_trimmed,
-                    skip_special_tokens=True,
-                    clean_up_tokenization_spaces=False,
-                )
-
-            db_records = []
-            for path, out_text in zip(valid_paths, output_texts):
-                ocr_text, visual_tags = clean_vlm_output(out_text)
-                db_records.append((path.name, ocr_text, visual_tags))
-
-            cursor.executemany(
-                "INSERT OR REPLACE INTO screenshot_search (image_filename, ocr_text, visual_tags) VALUES (?, ?, ?)",
-                db_records,
-            )
-            conn.commit()
-
+            output_texts = generate_labels(model, processor, batch_messages)
         except Exception as e:
-            for path in valid_paths:
-                cursor.execute(
-                    "INSERT OR REPLACE INTO screenshot_search (image_filename, ocr_text, visual_tags) VALUES (?, ?, ?)",
-                    (path.name, "", "")
-                )
-            conn.commit()
+            error = str(e) or type(e).__name__
+            out_of_memory = isinstance(e, torch.cuda.OutOfMemoryError) or "out of memory" in error.lower()
 
-        progress.update(len(batch_paths))
+        if error is not None:
+            # Outside the except block, so the exception no longer holds GPU tensors
+            torch.cuda.empty_cache()
+            if len(valid_paths) == 1:
+                failures.append((valid_paths[0], error))
+                progress.update(1)
+                continue
+            half = len(valid_paths) // 2
+            if out_of_memory:
+                batch_size = half
+                progress.write(f"⚠️ Out of GPU memory, lowering batch size to {batch_size}")
+            batches += [valid_paths[half:], valid_paths[:half]]
+            continue
 
+        for path, out_text in zip(valid_paths, output_texts):
+            try:
+                ocr_text, visual_tags = clean_vlm_output(out_text)
+            except ValueError as e:
+                failures.append((path, str(e)))
+                continue
+            cursor.execute(
+                "INSERT OR REPLACE INTO screenshot_search (image_filename, ocr_text, visual_tags) VALUES (?, ?, ?)",
+                (path.name, ocr_text, visual_tags),
+            )
+        conn.commit()
+        progress.update(len(valid_paths))
+
+    progress.close()
     conn.close()
-    print(f"\n✅ High-Speed Indexing complete! Database '{DB_FILE}' updated.")
+    print(f"\n✅ Indexed {len(pending_files) - len(failures)} images. Database '{DB_FILE}' updated.")
+    if failures:
+        print(f"⚠️ {len(failures)} images failed and will be retried on the next run:")
+        for path, reason in failures:
+            print(f"  - {path.relative_to(root_dir)}: {reason}")
 
 if __name__ == "__main__":
     main()

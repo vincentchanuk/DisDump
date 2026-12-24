@@ -71,8 +71,10 @@ python qwen-rtx.py
 
 ## Configuration
 
-You can adjust `BATCH_SIZE` inside `qwen-rtx.py` (line 27) based on available VRAM:
+You can adjust `BATCH_SIZE` near the top of `qwen-rtx.py` based on available VRAM:
 
 - **6 GB VRAM:** `1` or `2`
 - **8 GB - 12 GB VRAM:** `4` (Default)
 - **16 GB+ VRAM:** `6` or `8`
+
+If the GPU runs out of memory, the script lowers the batch size by itself. Images that still fail are listed at the end and retried the next time you run it.
