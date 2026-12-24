@@ -5,19 +5,51 @@ import {
   getCategory,
   normalizeDiscordUrl,
   extractDateFromFilename,
-  formatDatePrefix,
   initSql,
   getSubfolder,
   clearAllBlobUrls,
   renderBadgeUI
 } from "./utils.js";
+import { buildAttachmentName } from "./attachment-name.js";
 import { updateTimelineBounds, updateRawPaginationUI, applyRawFiltersAndPaginate } from "./raw-browser.js";
 import { updateAiTimelineBounds } from "./ai-search.js";
 import { openCompletionModal } from "./modals.js";
 
 export async function extractAllAttachments(file, maxLimit = null) {
   const manifest = [];
-  const attachmentUrlRegex = /https?:\/\/(?:cdn\.discordapp\.com|media\.discordapp\.net)\/attachments\/([0-9]+)\/([0-9]+)\/([^\s"',?]+)(?:\?[^\s"',]*)?/gi;
+  const seen = new Map();
+  const attachmentUrlRegex = /https?:\/\/(?:cdn\.discordapp\.com|media\.discordapp\.net)\/attachments\/([0-9]+)\/([0-9]{1,20})\/([^\s"',?]+)(?:\?[^\s"',]*)?/gi;
+
+  // Lists each attachment ID once. The original record beats links pasted in
+  // message text; between links, the latest expiry wins since old ones are dead.
+  // Returns true once maxLimit is reached.
+  function addAttachments(text, timestamp, isRecord) {
+    for (const [fullUrl, , attachId, originalName] of text.matchAll(attachmentUrlRegex)) {
+      const rank = isRecord ? Infinity : parseInt(fullUrl.match(/[?&]ex=([0-9a-f]+)/i)?.[1] || "0", 16);
+      const previous = seen.get(attachId);
+      if (previous && rank <= previous.rank) continue;
+
+      const { filename, ext } = buildAttachmentName(attachId, normalizeDiscordUrl(originalName), timestamp);
+      const item = {
+        id: previous ? previous.id : manifest.length,
+        filename,
+        originalName,
+        ext,
+        category: getCategory(ext),
+        timestamp: extractDateFromFilename(filename),
+        url: normalizeDiscordUrl(fullUrl),
+        blobUrl: null,
+        fileHandle: null,
+        ocrText: "",
+        visualTags: ""
+      };
+      manifest[item.id] = item;
+      seen.set(attachId, { id: item.id, rank });
+
+      if (maxLimit && manifest.length >= maxLimit) return true;
+    }
+    return false;
+  }
 
   return new Promise((resolve, reject) => {
     const unzipper = new fflate.Unzip();
@@ -39,71 +71,17 @@ export async function extractAllAttachments(file, maxLimit = null) {
               if (Array.isArray(messages)) {
                 for (const msg of messages) {
                   const timestamp = msg.Timestamp || msg.timestamp || "";
-                  const datePrefix = formatDatePrefix(timestamp);
-                  const content = (msg.Contents || msg.content || "") + " " + (msg.Attachments || "");
-
-                  attachmentUrlRegex.lastIndex = 0;
-                  let match;
-                  while ((match = attachmentUrlRegex.exec(content)) !== null) {
-                    const [fullUrl, channelId, attachId, originalFilename] = match;
-                    const cleanUrl = normalizeDiscordUrl(fullUrl);
-                    const parts = originalFilename.split(".");
-                    const ext = parts.length > 1 ? parts.pop().toLowerCase() : "bin";
-                    const cleanBase = parts.join(".");
-                    const finalFilename = `${datePrefix}_${cleanBase}.${ext}`;
-
-                    manifest.push({
-                      id: manifest.length,
-                      filename: finalFilename,
-                      originalName: originalFilename,
-                      ext,
-                      category: getCategory(ext),
-                      timestamp: timestamp || extractDateFromFilename(finalFilename),
-                      url: cleanUrl,
-                      blobUrl: null,
-                      fileHandle: null,
-                      ocrText: "",
-                      visualTags: ""
-                    });
-
-                    if (maxLimit && manifest.length >= maxLimit) {
-                      resolve(manifest.slice(0, maxLimit));
-                      return;
-                    }
+                  if (addAttachments(String(msg.Contents || msg.content || ""), timestamp, false) ||
+                      addAttachments(String(msg.Attachments || ""), timestamp, true)) {
+                    resolve(manifest.slice(0, maxLimit));
+                    return;
                   }
                 }
                 return;
               }
             } catch {}
 
-            attachmentUrlRegex.lastIndex = 0;
-            let match;
-            while ((match = attachmentUrlRegex.exec(rawContent)) !== null) {
-              const [fullUrl, channelId, attachId, originalFilename] = match;
-              const cleanUrl = normalizeDiscordUrl(fullUrl);
-              const parts = originalFilename.split(".");
-              const ext = parts.length > 1 ? parts.pop().toLowerCase() : "bin";
-              const finalFilename = `${formatDatePrefix(null)}_${parts.join(".")}.${ext}`;
-
-              manifest.push({
-                id: manifest.length,
-                filename: finalFilename,
-                originalName: originalFilename,
-                ext,
-                category: getCategory(ext),
-                timestamp: extractDateFromFilename(finalFilename),
-                url: cleanUrl,
-                blobUrl: null,
-                fileHandle: null,
-                ocrText: "",
-                visualTags: ""
-              });
-
-              if (maxLimit && manifest.length >= maxLimit) {
-                resolve(manifest.slice(0, maxLimit));
-                return;
-              }
-            }
+            if (addAttachments(rawContent, "", false)) resolve(manifest.slice(0, maxLimit));
           }
         };
         entry.start();
