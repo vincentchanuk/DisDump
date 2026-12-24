@@ -151,6 +151,8 @@ export async function openExistingFolder(providedHandle = null) {
     alert("An export is still running. Wait for it to finish or cancel it before opening a folder.");
     return;
   }
+  if (state.isFolderLoading) return;
+  state.isFolderLoading = true;
   try {
     let pickedHandle = providedHandle;
     if (!pickedHandle) {
@@ -288,6 +290,8 @@ export async function openExistingFolder(providedHandle = null) {
     } else if (err.name !== "AbortError") {
       alert("Could not open folder: " + err.message);
     }
+  } finally {
+    state.isFolderLoading = false;
   }
 }
 
@@ -452,6 +456,10 @@ export function setupExtractorEvents() {
   if (dom.btnStartExportPipeline) {
     dom.btnStartExportPipeline.addEventListener("click", async () => {
       if (!state.selectedZipFile || state.isExtractionRunning) return;
+      if (state.isFolderLoading) {
+        alert("A folder is still loading. Wait for it to finish before starting an export.");
+        return;
+      }
       setExtractionRunning(true);
       const controller = new AbortController();
       let cancelled = false;

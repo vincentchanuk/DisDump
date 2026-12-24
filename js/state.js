@@ -22,6 +22,7 @@ export const state = {
   hasIndexedDbLoaded: false,
   currentExportDirHandle: null,
   isExtractionRunning: false,
+  isFolderLoading: false,
   hasShownLabelDemoModal: false,
 
   allMediaRegistry: [],
