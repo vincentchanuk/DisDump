@@ -143,19 +143,33 @@ export function renderRawGrid(items) {
     card.innerHTML = `
       <div class="media-thumb">${placeholderThumb}</div>
       <div class="card-info">
-        <div class="card-title-text" title="${item.filename}">${item.filename}</div>
-        <div class="card-date-text">${item.timestamp}</div>
+        <div class="card-title-text"></div>
+        <div class="card-date-text"></div>
       </div>
     `;
+
+    const titleText = card.querySelector(".card-title-text");
+    titleText.title = item.filename;
+    titleText.textContent = item.filename;
+    card.querySelector(".card-date-text").textContent = item.timestamp;
 
     const thumbContainer = card.querySelector(".media-thumb");
     if (item.category === "image" || item.category === "video") {
       resolveItemBlob(item).then(url => {
         if (url && thumbContainer) {
           if (item.category === "image") {
-            thumbContainer.innerHTML = `<img src="${url}" alt="${item.filename}" loading="lazy" decoding="async" />`;
+            const img = document.createElement("img");
+            img.alt = item.filename;
+            img.loading = "lazy";
+            img.decoding = "async";
+            img.src = url;
+            thumbContainer.replaceChildren(img);
           } else {
-            thumbContainer.innerHTML = `<video src="${url}" muted preload="metadata"></video>`;
+            const video = document.createElement("video");
+            video.muted = true;
+            video.preload = "metadata";
+            video.src = url;
+            thumbContainer.replaceChildren(video);
           }
         }
       });
