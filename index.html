@@ -11,24 +11,23 @@
   <link rel="apple-touch-icon" href="assets/icon.png" />
 
   <!-- Primary SEO Meta Tags -->
-  <title>DisDump | Recover & Download Your Discord Attachments Offline</title>
-  <meta name="title" content="DisDump | Recover & Download Your Discord Attachments Offline" />
-  <meta name="description" content="Bulk download, organize, and view all photos, videos, and attachments from your Discord package.zip directly to your drive." />
-  <meta name="keywords" content="discord package.zip extractor, discord data dump, discord media backup, search discord screenshots ocr, discord attachment downloader, discord download all attachments, discord recover old images, discord download old videos" />
+  <title>Download Attachments From Your Discord Data Dump | DisDump</title>
+  <meta name="description" content="Turn your Discord data dump into real files. DisDump reads package.zip in your browser and saves the photos, videos and files you sent to your computer." />
   <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://dump.vincentchan.uk/" />
   <meta name="theme-color" content="#5865f2" />
 
   <!-- Open Graph / Discord Embeds -->
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://dump.vincentchan.uk" />
-  <meta property="og:title" content="DisDump | Recover & Download Your Discord Attachments" />
-  <meta property="og:description" content="Bulk download, organize, and view all photos, videos, and attachments from your Discord package.zip directly to your drive." />
+  <meta property="og:url" content="https://dump.vincentchan.uk/" />
+  <meta property="og:title" content="Download Attachments From Your Discord Data Dump | DisDump" />
+  <meta property="og:description" content="Turn your Discord data dump into real files. DisDump reads package.zip in your browser and saves the photos, videos and files you sent to your computer." />
   <meta property="og:image" content="https://dump.vincentchan.uk/assets/og-image.png" />
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="DisDump | Recover & Download Your Discord Attachments" />
-  <meta name="twitter:description" content="Bulk download, organize, and view all photos, videos, and attachments from your Discord package.zip directly to your drive." />
+  <meta name="twitter:title" content="Download Attachments From Your Discord Data Dump | DisDump" />
+  <meta name="twitter:description" content="Turn your Discord data dump into real files. DisDump reads package.zip in your browser and saves the photos, videos and files you sent to your computer." />
   <meta name="twitter:image" content="https://dump.vincentchan.uk/assets/og-image.png" />
 
   <!-- Structured Data: Software Application -->
@@ -59,15 +58,15 @@
         "name": "How do I download all my attachments from Discord at once?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Request your data export (package.zip) from Discord settings, then open it in DisDump. DisDump automatically extracts and bulk-downloads all images, videos, audio, and documents directly to your hard drive in sorted folders."
+          "text": "Request your data export (package.zip) from Discord settings, then open it in DisDump. DisDump finds the attachments linked in your message logs and downloads every image, video, audio clip, and document that is still available into sorted folders on your computer."
         }
       },
       {
         "@type": "Question",
-        "name": "Can I recover old images from closed Discord DMs or left servers?",
+        "name": "Can I recover old images from closed DMs or left servers?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Yes. Discord's data export logs all messages you have ever sent, including closed DMs. As long as the original message was not deleted, DisDump can recover and download the original full-resolution images."
+          "text": "Usually, if the message still exists and its link still works. Closing a DM or leaving a server does not delete the messages you sent, so their attachment links can still be in your export. Links in an export can expire, so run it through DisDump soon after you receive it."
         }
       },
       {
@@ -96,10 +95,10 @@
       },
       {
         "@type": "Question",
-        "name": "Why did some Discord export files fail or show as 404 expired?",
+        "name": "Why did some files fail or show as expired/deleted?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "If the original Discord message, DM, or server was deleted, Discord purges the stored media from its CDN servers. These expired links return a 404 error and cannot be recovered."
+          "text": "Usually because the file was deleted or its link expired. Discord can remove files when the message, channel, or server they were posted in is deleted. Closing a DM does not delete its messages. Attachment links in an export can also be signed and stop working after a while, so run your export soon after you receive it. If the links have expired, you can request a new export and try again, but DisDump cannot recover files Discord no longer serves."
         }
       },
       {
@@ -326,7 +325,7 @@
             <div class="step-number">3</div>
             <div>
               <h2>Confirm & Download the Archive</h2>
-              <p>Submit your request. When Discord finishes packaging your messages, they will email you a download link for <code>package.zip</code>.</p>
+              <p>Submit your request. When Discord finishes packaging your messages, they will email you a download link for <code>package.zip</code>. Open it in DisDump soon after it arrives, because the attachment links inside can expire.</p>
             </div>
           </div>
           <div class="guide-media-box">
@@ -347,7 +346,7 @@
             </summary>
             <div class="faq-answer">
               <p>
-                To download all your Discord attachments at once, request your data package from Discord under <strong>User Settings &gt; Data & Privacy</strong>. Once you receive your <code>package.zip</code>, open it in DisDump. The tool parses every JSON and CSV log file across all your DMs, group chats, and servers, automatically downloading all photos, videos, audio clips, and documents directly to your computer in sorted folders.
+                To download all your Discord attachments at once, request your data package from Discord under <strong>User Settings &gt; Data & Privacy</strong>. Once you receive your <code>package.zip</code>, open it in DisDump. DisDump finds the attachments linked in your message logs and downloads every image, video, audio clip, and document that is still available into sorted folders on your computer.
               </p>
             </div>
           </details>
@@ -359,7 +358,7 @@
             </summary>
             <div class="faq-answer">
               <p>
-                <strong>Yes.</strong> Your official Discord data export contains your entire historical sent message log, even from DMs you closed years ago or servers you have since left. As long as the original message was not manually deleted, Discord's CDN still hosts the original full-resolution media files. DisDump extracts these links from your archive and downloads the original images straight to your local drive.
+                <strong>Usually, if the message still exists and its link still works.</strong> Closing a DM or leaving a server does not delete the messages you sent, so their attachment links can still be in your export. Links in an export can expire, so run it through DisDump soon after you receive it.
               </p>
             </div>
           </details>
@@ -407,7 +406,7 @@
             </summary>
             <div class="faq-answer">
               <p>
-                Discord stores media on its servers as long as the original message, channel, or server still exists. If a message was deleted, a DM was closed, or a server was deleted by its owner, Discord deletes the file from its CDN. These URLs return a <code>404 Not Found</code> error and cannot be recovered by any tool.
+                Usually because the file was deleted or its link expired. Discord can remove files when the message, channel, or server they were posted in is deleted. Closing a DM does not delete its messages. Attachment links in an export can also be signed and stop working after a while, so run your export soon after you receive it. If the links have expired, you can request a new export and try again, but DisDump cannot recover files Discord no longer serves.
               </p>
             </div>
           </details>
@@ -711,6 +710,7 @@
       <div class="footer-content">
         <div class="footer-left">
           <span class="footer-brand">DISDUMP</span>
+          <span class="footer-note">Not affiliated with or endorsed by Discord.</span>
         </div>
 
         <div class="footer-links">
