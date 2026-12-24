@@ -5,6 +5,7 @@ import { setupLightboxEvents } from "./js/lightbox.js";
 import { setupRawBrowserEvents, applyRawFiltersAndPaginate } from "./js/raw-browser.js";
 import { setupAiSearchEvents, applyAiFiltersAndPaginate } from "./js/ai-search.js";
 import { setupExtractorEvents, loadDemoVault } from "./js/extractor.js";
+import { canPickFolders, openBrowserWarning, setupBrowserSupport } from "./js/browser-support.js";
 
 // Global Tab Switcher shared by the modules
 window.switchTab = function(targetId) {
@@ -32,16 +33,11 @@ function setupNavigation() {
     tab.addEventListener("click", () => window.switchTab(tab.dataset.tab));
   });
   dom.navBrand.addEventListener("click", () => window.switchTab("tabExtractor"));
-  dom.btnEmptyDownload.addEventListener("click", () => window.switchTab("tabExtractor"));
+  dom.btnEmptyDownload.addEventListener("click", () => {
+    if (canPickFolders()) window.switchTab("tabExtractor");
+    else openBrowserWarning();
+  });
   dom.btnViewLive.addEventListener("click", () => window.switchTab("tabRawBrowser"));
-}
-
-function setupEnvironmentMode() {
-  if (typeof window.showDirectoryPicker !== "function") {
-    if (dom.browserWarningModal) {
-      dom.browserWarningModal.classList.remove("hidden");
-    }
-  }
 }
 
 // Window Unload & Safety Handlers
@@ -62,7 +58,7 @@ window.addEventListener("DOMContentLoaded", () => {
   setupAiSearchEvents();
   setupExtractorEvents();
 
-  setupEnvironmentMode();
+  setupBrowserSupport();
   loadDemoVault();
   applyRawFiltersAndPaginate();
 });

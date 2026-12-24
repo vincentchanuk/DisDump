@@ -258,7 +258,7 @@ code {
 
 .dual-action-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
   gap: 1.5rem;
   text-align: left;
   align-items: stretch;
@@ -1060,13 +1060,6 @@ code {
   margin: 0;
 }
 
-.warning-callout {
-  border-left: 3px solid #ef4444;
-  padding-left: 0.75rem;
-  color: #f87171;
-  font-size: 0.88rem;
-}
-
 .subtle-note {
   font-size: 0.84rem;
   color: var(--text-muted);
@@ -1166,10 +1159,6 @@ code {
 
 .prev-btn { left: 1rem; }
 .next-btn { right: calc(33% + 1rem); }
-
-@media (max-width: 850px) {
-  .next-btn { right: 1rem; }
-}
 
 .lightbox-media-pane {
   flex: 2;
@@ -1316,3 +1305,64 @@ code {
 .footer-link.discord-highlight:hover { color: #818cf8; }
 
 .hidden { display: none !important; }
+
+.browser-notice { border-left-color: #f0b232; }
+
+/* Tablets: stack the lightbox so the details do not squeeze the image */
+@media (max-width: 850px) and (orientation: portrait) {
+  .lightbox-modal { flex-direction: column; }
+  .lightbox-media-pane { min-height: 0; }
+  .lightbox-details-pane { flex: 0 1 auto; max-height: 40%; border-left: none; border-top: 1px solid var(--border-subtle); }
+  .media-container img, .media-container video { max-height: 100%; }
+  .next-btn { right: 1rem; }
+}
+
+/* Small screens in either orientation: let a tall modal scroll */
+@media (max-width: 600px), (max-height: 500px) {
+  .support-modal-card { max-height: 100%; overflow-y: auto; }
+}
+
+/* Phones */
+@media (max-width: 600px) {
+  .top-nav { flex-direction: column; gap: 0.35rem; padding: 0.5rem 0.75rem; }
+  .nav-tabs { width: 100%; gap: 0.25rem; }
+  .nav-tab { flex: 1 1 auto; flex-direction: column; justify-content: center; gap: 0.2rem; padding: 0.35rem 0.4rem; font-size: 0.8rem; white-space: nowrap; }
+  .nav-tab:has(.tag-experimental) .tab-icon { display: none; }
+
+  .screen-view { padding: 1rem; }
+  .app-footer { padding: 1.25rem 1rem; }
+  .footer-links { flex-wrap: wrap; gap: 0.75rem 1.25rem; }
+
+  .download-bar { flex-wrap: wrap; gap: 0.65rem; padding: 0.65rem 1rem; }
+  .download-info { min-width: 0; flex-basis: 100%; }
+  .dl-progress-track { flex-basis: 100%; }
+
+  .privacy-callout > .btn { flex-basis: 100%; }
+  .extractor-hero { margin-top: 0.5rem; }
+  .extractor-hero h1 { font-size: 1.7rem; }
+  .action-card, .guide-card { padding: 1rem; }
+  .action-card { min-width: 0; }
+  #selectedZipFilename { overflow: hidden; text-overflow: ellipsis; }
+  .action-card h2 { flex-wrap: wrap; }
+  .guide-card-header { gap: 0.85rem; }
+  .faq-question { gap: 0.75rem; }
+  .faq-answer { overflow-wrap: anywhere; }
+
+  .btn-sm, .btn-hero-action, .btn-modal-action, .select-sort, .pill { min-height: 40px; }
+  .btn-close-modal { min-width: 40px; min-height: 40px; }
+  .lightbox-close-btn { width: 40px; height: 40px; }
+
+  /* iOS zooms the page when a focused field is smaller than 16px */
+  .discord-search-box { flex-basis: 100%; }
+  .discord-search-box input, .page-input, .timeline-calendar-row input[type="date"] { font-size: 1rem; min-height: 40px; }
+  .btn-clear { right: 0; width: 40px; height: 40px; }
+
+  .timeline-calendar-row { flex-wrap: wrap; gap: 0.75rem; }
+  .pagination-bar { flex-wrap: wrap; }
+  .media-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+
+  .lightbox-backdrop { padding: 0.75rem; }
+  .support-modal-header, .support-modal-body { padding: 1rem; }
+  .lightbox-media-pane { padding: 0.75rem; }
+  .media-container audio { max-width: 100%; }
+}

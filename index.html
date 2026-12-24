@@ -106,7 +106,7 @@
         "name": "Why is a Chromium-based browser required?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "DisDump uses the native File System Access API (showDirectoryPicker) to write thousands of files directly to your hard drive without running out of memory. Currently, Google Chrome, Microsoft Edge, and Arc support this API natively (Brave users must enable the flag in brave://flags/#file-system-access-api)."
+          "text": "DisDump uses the native File System Access API (showDirectoryPicker) to write thousands of files directly to your hard drive without running out of memory. On a computer, Google Chrome, Microsoft Edge, and Arc support this API natively (Brave users must enable the flag in brave://flags/#file-system-access-api)."
         }
       }
     ]
@@ -182,6 +182,15 @@
     <!-- TAB 1: EXTRACTOR & HOW-TO GUIDE -->
     <main id="tabExtractor" class="screen-view active">
       
+      <!-- Shown when the browser cannot pick folders -->
+      <section id="browserNotice" class="privacy-callout browser-notice hidden">
+        <div class="callout-content">
+          <strong id="browserNoticeTitle">Use Chrome or Edge to Export</strong>
+          <span id="browserNoticeText">This browser cannot save attachments to a folder. Open this site in Chrome or Edge to export.</span>
+          <span>You can still read the guide and FAQ and browse the sample gallery here.</span>
+        </div>
+      </section>
+
       <!-- Privacy Callout -->
       <section class="privacy-callout">
         <div class="callout-icon">
@@ -416,7 +425,7 @@
             </summary>
             <div class="faq-answer">
               <p>
-                DisDump uses the modern <strong>File System Access API</strong> (<code>showDirectoryPicker</code>) to stream thousands of media attachments straight onto your hard drive without running out of browser RAM. Currently, Google Chrome, Microsoft Edge, Arc, and Opera support direct local directory writes natively. Firefox and Safari do not support this standard yet. <em>(Note for Brave users: Brave disables this API by default; you can enable it in <code>brave://flags/#file-system-access-api</code>).</em>
+                DisDump uses the modern <strong>File System Access API</strong> (<code>showDirectoryPicker</code>) to stream thousands of media attachments straight onto your hard drive without running out of browser RAM. On a computer, Google Chrome, Microsoft Edge, Arc, and Opera support direct local directory writes natively. Firefox and Safari do not support this standard yet. <em>(Note for Brave users: Brave disables this API by default; you can enable it in <code>brave://flags/#file-system-access-api</code>).</em>
               </p>
             </div>
           </details>
@@ -743,21 +752,21 @@
     <div class="support-modal-card">
       <div class="support-modal-header">
         <div class="modal-title-row">
-          <span class="tag-experimental-inline warning-tag">Incompatible Browser</span>
-          <h3>Chromium Browser Required</h3>
+          <span class="tag-experimental-inline warning-tag">Export Unavailable Here</span>
+          <h3 id="browserWarningTitle">Use Chrome or Edge to Export</h3>
         </div>
         <button id="btnCloseBrowserWarning" class="btn-close-modal" aria-label="Close">&times;</button>
       </div>
 
       <div class="support-modal-body">
-        <p>
-          DisDump relies on the <strong>File System Access API</strong> (<code>showDirectoryPicker</code>) to stream and write tens of thousands of attachments directly to your hard drive without running out of memory.
+        <p id="browserWarningText">
+          This browser cannot save attachments to a folder or open one. To export, open this site in Google Chrome or Microsoft Edge.
         </p>
-        <div class="warning-callout">
-          Firefox, Safari, and older browsers do not support direct local directory writes. Folder picking and extraction will fail.
-        </div>
+        <p id="browserWarningBraveNote">
+          Using Brave? Enable the flag in <code>brave://flags/#file-system-access-api</code>.
+        </p>
         <p>
-          Please open this site in a Chromium-based browser: <strong>Google Chrome, Microsoft Edge, Arc, or Opera</strong> (Note: Brave users must enable the flag in <code>brave://flags/#file-system-access-api</code>).
+          You can still read the guide and FAQ and browse the sample gallery here.
         </p>
         <div class="support-action-row">
           <button id="btnAcknowledgeBrowserWarning" class="btn btn-secondary btn-modal-action">

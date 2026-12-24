@@ -15,6 +15,7 @@ import { updateTimelineBounds, updateRawPaginationUI, applyRawFiltersAndPaginate
 import { updateAiTimelineBounds, applyAiFiltersAndPaginate } from "./ai-search.js";
 import { openCompletionModal } from "./modals.js";
 import { downloadAttachments, findSavedAttachments } from "./downloader.js";
+import { canPickFolders, openBrowserWarning } from "./browser-support.js";
 
 const CORRUPT_ZIP_MESSAGE = "This zip file is corrupt or incomplete. Download package.zip from Discord again and retry.";
 
@@ -147,6 +148,10 @@ export async function extractAllAttachments(file, maxLimit = null, signal = null
 }
 
 export async function openExistingFolder(providedHandle = null) {
+  if (!canPickFolders()) {
+    openBrowserWarning();
+    return;
+  }
   if (state.isExtractionRunning) {
     alert("An export is still running. Wait for it to finish or cancel it before opening a folder.");
     return;
@@ -342,6 +347,10 @@ export async function loadDemoVault() {
 
 function handleZipFileSelection(file) {
   if (!file) return;
+  if (!canPickFolders()) {
+    openBrowserWarning();
+    return;
+  }
   state.selectedZipFile = file;
 
   const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
@@ -377,6 +386,10 @@ export function setupExtractorEvents() {
   // Zip Dropzone: Click
   if (dom.zipDropzone) {
     dom.zipDropzone.addEventListener("click", () => {
+      if (!canPickFolders()) {
+        openBrowserWarning();
+        return;
+      }
       if (dom.extractorZipInput) dom.extractorZipInput.click();
     });
 
