@@ -63,14 +63,14 @@ export function extractDateFromFilename(filename) {
 }
 
 export function formatDatePrefix(timestampStr) {
-  if (!timestampStr) return "2023-01-01_00-00-00";
+  if (!timestampStr) return "";
   try {
     const d = new Date(timestampStr);
-    if (isNaN(d.getTime())) return "2023-01-01_00-00-00";
+    if (isNaN(d.getTime())) return "";
     const pad = (n) => String(n).padStart(2, "0");
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}`;
   } catch {
-    return "2023-01-01_00-00-00";
+    return "";
   }
 }
 

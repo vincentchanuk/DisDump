@@ -12,7 +12,7 @@ DisDump recovers your attachments directly through the browser:
 
 1. **In-Memory Stream Parsing:** Using `fflate`, DisDump streams and reads your JSON/CSV message logs entirely in memory without uploading your data to any remote server.
 2. **Attachment URL Extraction:** It scans message content and attachment properties for Discord CDN URLs (`cdn.discordapp.com` and `media.discordapp.net`)[cite: 3].
-3. **Timestamp Normalization:** The original message timestamp is extracted and prepended to each filename (e.g., `YYYY-MM-DD_HH-MM-SS_filename.png`), preserving chronological ordering[cite: 3].
+3. **Timestamp Normalization:** The original message timestamp is extracted and prepended to each filename along with the attachment ID (e.g., `YYYY-MM-DD_HH-MM-SS_<attachment-id>_filename.png`), preserving chronological ordering[cite: 3].
 4. **Direct Disk Streaming:** Using the browser's native **File System Access API** (`showDirectoryPicker`), DisDump downloads up to 16 files concurrently and streams the raw binaries straight to your local drive into extension-based folders (`/png/`, `/jpg/`, `/mp4/`, `/pdf/`).
 
 ![Organized Folder Structure](assets/5.png)
