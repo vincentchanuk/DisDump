@@ -98,6 +98,7 @@ export const dom = {
   dlStatusDetail: document.getElementById("dlStatusDetail"),
   dlProgressBar: document.getElementById("dlProgressBar"),
   btnViewLive: document.getElementById("btnViewLive"),
+  btnCancelExport: document.getElementById("btnCancelExport"),
 
   // Lightbox
   lightbox: document.getElementById("lightbox"),

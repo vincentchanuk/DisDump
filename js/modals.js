@@ -28,19 +28,29 @@ export function openDemoInfoModal() {
   dom.supportModal.classList.remove("hidden");
 }
 
-export function openCompletionModal(type) {
+export function openCompletionModal(type, result = null) {
   dom.modalTag.className = "tag-experimental-inline";
   dom.modalTag.style.background = "rgba(35, 165, 90, 0.15)";
   dom.modalTag.style.color = "#86efac";
   dom.modalTag.style.borderColor = "rgba(35, 165, 90, 0.3)";
 
   if (type === "download") {
-    dom.modalTag.textContent = "Download Complete";
-    dom.modalTitle.textContent = "Your Attachments Are Ready!";
+    const { saved, unavailable, failed, storageFull, summary } = result;
+    if (storageFull || failed || !saved) {
+      dom.modalTag.style.background = "rgba(240, 178, 50, 0.15)";
+      dom.modalTag.style.color = "#fcd34d";
+      dom.modalTag.style.borderColor = "rgba(240, 178, 50, 0.3)";
+    }
+    dom.modalTag.textContent = storageFull ? "Export Stopped" : "Export Finished";
+    if (storageFull) dom.modalTitle.textContent = "Your Storage Is Full";
+    else if (!saved) dom.modalTitle.textContent = "No Attachments Were Saved";
+    else dom.modalTitle.textContent = failed ? "Some Attachments Could Not Be Saved" : "Your Attachments Are Ready!";
     dom.modalBody.innerHTML = `
-      <p>
-        All available Discord attachments have been downloaded and sorted into your <code>disdump-download</code> folder.
-      </p>
+      <p><strong>${summary}</strong></p>
+      ${saved ? "<p>Saved files are sorted by type in your <code>disdump-download</code> folder.</p>" : ""}
+      ${unavailable ? "<p>Unavailable files were deleted from Discord or their links have expired.</p>" : ""}
+      ${storageFull ? "<p>The export stopped early. Free up space or pick another drive, then run it again.</p>" : ""}
+      ${failed && !storageFull ? "<p>Failed files hit a network, server or disk error. Run the export again to retry.</p>" : ""}
       <p class="subtle-note">
         DisDump is 100% free and open-source. If it helped you recover your memories, consider supporting the project or joining the community:
       </p>
