@@ -521,7 +521,7 @@ export function setupExtractorEvents() {
           state.rawCategoryCounts[item.category] = (state.rawCategoryCounts[item.category] || 0) + 1;
           state.allMediaRegistry.push(item);
         }
-        if (alreadySaved) {
+        if (alreadySaved && missing.length) {
           renderBadgeUI();
           applyRawFiltersAndPaginate();
           dom.dlProgressBar.style.width = `${((alreadySaved / totalFiles) * 100).toFixed(1)}%`;

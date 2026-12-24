@@ -83,9 +83,8 @@ export async function findSavedAttachments(items, { rootHandle, signal, onProgre
         if (item && handle.kind === "file") found.push({ item, handle });
       }
     } catch (err) {
-      signal.throwIfAborted();
-      // Usually the folder does not exist yet. Anything not found is downloaded.
-      if (err.name !== "NotFoundError") console.warn(`Could not check '${ext}' for saved files:`, err);
+      // The folder may not exist yet. Stop on anything else rather than download it all again.
+      if (err.name !== "NotFoundError") throw err;
     }
   }
 
@@ -97,6 +96,7 @@ export async function findSavedAttachments(items, { rootHandle, signal, onProgre
     batch.forEach(({ item, handle }, j) => {
       if (!sizes[j]) return;
       item.fileHandle = handle;
+      item.url = null; // Previews must not fall back to Discord.
       saved.push(item);
     });
     onProgress(i + batch.length, found.length);
