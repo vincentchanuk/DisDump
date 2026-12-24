@@ -14,8 +14,25 @@ import { buildAttachmentName } from "./attachment-name.js";
 import { updateTimelineBounds, updateRawPaginationUI, applyRawFiltersAndPaginate } from "./raw-browser.js";
 import { updateAiTimelineBounds } from "./ai-search.js";
 import { openCompletionModal } from "./modals.js";
+import { downloadAttachments } from "./downloader.js";
 
-export async function extractAllAttachments(file, maxLimit = null) {
+const CORRUPT_ZIP_MESSAGE = "This zip file is corrupt or incomplete. Download package.zip from Discord again and retry.";
+
+async function assertCompleteZip(file) {
+  const head = new Uint8Array(await file.slice(0, 2).arrayBuffer());
+  if (head[0] !== 0x50 || head[1] !== 0x4b) {
+    throw new Error("This file is not a zip. Select the package.zip you received from Discord.");
+  }
+  // Every complete zip ends with an "end of central directory" record (22 bytes + up to 64 KB comment).
+  const tail = new Uint8Array(await file.slice(Math.max(0, file.size - 65557)).arrayBuffer());
+  for (let i = tail.length - 22; i >= 0; i--) {
+    if (tail[i] === 0x50 && tail[i + 1] === 0x4b && tail[i + 2] === 5 && tail[i + 3] === 6) return;
+  }
+  throw new Error(CORRUPT_ZIP_MESSAGE);
+}
+
+export async function extractAllAttachments(file, maxLimit = null, signal = null) {
+  await assertCompleteZip(file);
   const manifest = [];
   const seen = new Map();
   const attachmentUrlRegex = /https?:\/\/(?:cdn\.discordapp\.com|media\.discordapp\.net)\/attachments\/([0-9]+)\/([0-9]{1,20})\/([^\s"',?]+)(?:\?[^\s"',]*)?/gi;
@@ -52,19 +69,30 @@ export async function extractAllAttachments(file, maxLimit = null) {
   }
 
   return new Promise((resolve, reject) => {
+    let zipError = null;
     const unzipper = new fflate.Unzip();
     unzipper.register(fflate.UnzipInflate);
 
     unzipper.onfile = (entry) => {
       if (entry.name.includes("messages") && (entry.name.endsWith(".json") || entry.name.endsWith(".csv"))) {
         const textChunks = [];
+        let bytesRead = 0;
         const decoder = new TextDecoder("utf-8");
 
         entry.ondata = (err, chunk, final) => {
-          if (err) return;
+          if (err) {
+            zipError = err;
+            return;
+          }
           textChunks.push(decoder.decode(chunk, { stream: !final }));
+          bytesRead += chunk.length;
 
           if (final) {
+            // Damaged data can still decompress without an error. The size is unknown for streamed zips.
+            if (entry.originalSize !== undefined && bytesRead !== entry.originalSize) {
+              zipError = new Error(`${entry.name} has the wrong size`);
+              return;
+            }
             const rawContent = textChunks.join("");
             try {
               const messages = JSON.parse(rawContent);
@@ -79,7 +107,12 @@ export async function extractAllAttachments(file, maxLimit = null) {
                 }
                 return;
               }
-            } catch {}
+            } catch (err) {
+              if (err instanceof SyntaxError && entry.name.endsWith(".json") && rawContent.trim()) {
+                zipError = err;
+                return;
+              }
+            }
 
             if (addAttachments(rawContent, "", false)) resolve(manifest.slice(0, maxLimit));
           }
@@ -89,15 +122,24 @@ export async function extractAllAttachments(file, maxLimit = null) {
     };
 
     const reader = file.stream().getReader();
+    function pushToUnzipper(chunk, final) {
+      try {
+        unzipper.push(chunk, final);
+      } catch (err) {
+        zipError = err;
+      }
+      if (zipError) throw new Error(CORRUPT_ZIP_MESSAGE, { cause: zipError });
+    }
     async function pump() {
       while (true) {
+        signal?.throwIfAborted();
         const { done, value } = await reader.read();
         if (done) {
-          unzipper.push(new Uint8Array(0), true);
+          pushToUnzipper(new Uint8Array(0), true);
           resolve(maxLimit ? manifest.slice(0, maxLimit) : manifest);
           break;
         }
-        unzipper.push(value, false);
+        pushToUnzipper(value, false);
       }
     }
     pump().catch(reject);
@@ -105,6 +147,10 @@ export async function extractAllAttachments(file, maxLimit = null) {
 }
 
 export async function openExistingFolder(providedHandle = null) {
+  if (state.isExtractionRunning) {
+    alert("An export is still running. Wait for it to finish or cancel it before opening a folder.");
+    return;
+  }
   try {
     let pickedHandle = providedHandle;
     if (!pickedHandle) {
@@ -223,7 +269,9 @@ export async function openExistingFolder(providedHandle = null) {
     dom.dlStatusTitle.textContent = "Folder Loaded";
     dom.dlStatusDetail.textContent = `Successfully loaded ${formatNumber(state.allMediaRegistry.length)} files.`;
     
-    setTimeout(() => { dom.downloadStatusBar.classList.add("hidden"); }, 3000);
+    setTimeout(() => {
+      if (!state.isExtractionRunning) dom.downloadStatusBar.classList.add("hidden");
+    }, 3000);
 
     updateTimelineBounds();
     updateAiTimelineBounds();
@@ -299,8 +347,22 @@ function handleZipFileSelection(file) {
   if (dom.zipSelectedInfo) dom.zipSelectedInfo.classList.remove("hidden");
   if (dom.btnStartExportPipeline) {
     dom.btnStartExportPipeline.classList.remove("hidden");
-    dom.btnStartExportPipeline.disabled = false;
+    dom.btnStartExportPipeline.disabled = state.isExtractionRunning;
   }
+}
+
+function setExtractionRunning(running) {
+  state.isExtractionRunning = running;
+  dom.btnStartExportPipeline.disabled = running;
+}
+
+function describeExportResult({ total, saved, unavailable, failed }) {
+  const parts = [`${formatNumber(saved)} saved`];
+  if (unavailable) parts.push(`${formatNumber(unavailable)} unavailable`);
+  if (failed) parts.push(`${formatNumber(failed)} failed`);
+  const remaining = total - saved - unavailable - failed;
+  if (remaining) parts.push(`${formatNumber(remaining)} not downloaded`);
+  return parts.join(" • ");
 }
 
 export function setupExtractorEvents() {
@@ -389,7 +451,18 @@ export function setupExtractorEvents() {
   // Pipeline Execution Button
   if (dom.btnStartExportPipeline) {
     dom.btnStartExportPipeline.addEventListener("click", async () => {
-      if (!state.selectedZipFile) return;
+      if (!state.selectedZipFile || state.isExtractionRunning) return;
+      setExtractionRunning(true);
+      const controller = new AbortController();
+      let cancelled = false;
+      let started = false;
+      dom.btnCancelExport.disabled = false;
+      dom.btnCancelExport.onclick = () => {
+        cancelled = true;
+        dom.btnCancelExport.disabled = true;
+        dom.dlStatusTitle.textContent = "Cancelling...";
+        controller.abort();
+      };
 
       try {
         const parentDirHandle = await window.showDirectoryPicker({ 
@@ -403,99 +476,90 @@ export function setupExtractorEvents() {
         state.rawCategoryCounts = { image: 0, video: 0, audio: 0, doc: 0, other: 0 };
         state.rawCurrentPage = 1;
         state.folderHandleCache.clear();
-        state.isExtractionRunning = true;
         state.hasIndexedDbLoaded = false;
+        started = true;
 
         window.switchTab("tabRawBrowser");
 
         dom.downloadStatusBar.classList.remove("hidden");
+        dom.btnCancelExport.classList.remove("hidden");
         dom.dlStatusTitle.textContent = "Scanning package.zip message history...";
+        dom.dlStatusDetail.textContent = "";
+        dom.dlProgressBar.style.width = "0%";
 
-        const manifest = await extractAllAttachments(state.selectedZipFile);
+        const manifest = await extractAllAttachments(state.selectedZipFile, null, controller.signal);
         const totalFiles = manifest.length;
+        if (!totalFiles) throw new Error("No Discord attachments were found in this zip. Make sure your data request included Messages.");
         dom.dlStatusTitle.textContent = `Downloading & sorting ${formatNumber(totalFiles)} attachments...`;
 
-        const queue = [...manifest];
-        const concurrency = 16;
-        let savedCount = 0;
-        let skippedCount = 0;
-        let processedCount = 0;
         let lastUiUpdate = Date.now();
         let hasRenderedLiveInitialBatch = false;
 
-        async function worker() {
-          while (queue.length > 0) {
-            const item = queue.shift();
-            try {
-              const resp = await fetch(item.url);
-              if (resp.ok) {
-                const blob = await resp.blob();
-                const subfolder = await getSubfolder(state.currentExportDirHandle, item.ext);
-                
-                try {
-                  const fh = await subfolder.getFileHandle(item.filename, { create: true });
-                  const w = await fh.createWritable();
-                  await w.write(blob);
-                  await w.close();
-                  item.fileHandle = fh;
-                } catch (writeErr) {
-                  console.warn(`File write skipped: ${item.filename}`, writeErr);
-                }
+        const result = await downloadAttachments(manifest, {
+          controller,
+          getFolder: (ext) => getSubfolder(state.currentExportDirHandle, ext),
+          onSaved(item, { saved }) {
+            state.rawCategoryCounts[item.category] = (state.rawCategoryCounts[item.category] || 0) + 1;
+            state.allMediaRegistry.push(item);
 
-                state.rawCategoryCounts[item.category] = (state.rawCategoryCounts[item.category] || 0) + 1;
-                state.allMediaRegistry.push(item);
-                savedCount++;
+            if (!hasRenderedLiveInitialBatch && saved >= 30) {
+              hasRenderedLiveInitialBatch = true;
+              applyRawFiltersAndPaginate();
+            }
+          },
+          onRateLimit(waitMs) {
+            if (cancelled) return;
+            dom.dlStatusDetail.textContent = `Discord is limiting requests. Pausing for ${formatNumber(Math.ceil(waitMs / 1000))}s...`;
+          },
+          onProgress({ saved, unavailable, failed }) {
+            const now = Date.now();
+            if (now - lastUiUpdate <= 200) return;
+            lastUiUpdate = now;
+            const pct = (((saved + unavailable + failed) / totalFiles) * 100).toFixed(1);
+            dom.dlProgressBar.style.width = `${pct}%`;
+            dom.dlStatusDetail.textContent = `${pct}% • ${describeExportResult({ total: saved + unavailable + failed, saved, unavailable, failed })}`;
+            renderBadgeUI();
 
-                if (!hasRenderedLiveInitialBatch && (savedCount >= 30 || savedCount === totalFiles)) {
-                  hasRenderedLiveInitialBatch = true;
-                  applyRawFiltersAndPaginate();
-                }
-              } else {
-                skippedCount++;
-              }
-            } catch {
-              skippedCount++;
-            } finally {
-              processedCount++;
-              
-              const now = Date.now();
-              if (now - lastUiUpdate > 200 || processedCount === totalFiles) {
-                lastUiUpdate = now;
-                const pct = ((processedCount / totalFiles) * 100).toFixed(1);
-                dom.dlProgressBar.style.width = `${pct}%`;
-                dom.dlStatusDetail.textContent = `${pct}% • ${formatNumber(savedCount)} saved${skippedCount > 0 ? ` (${formatNumber(skippedCount)} expired/deleted)` : ""}`;
-                renderBadgeUI();
-
-                if (hasRenderedLiveInitialBatch) {
-                  state.rawFilteredRegistry = state.allMediaRegistry.filter(m => state.rawSelectedCategories.has(m.category));
-                  updateRawPaginationUI();
-                }
-              }
+            if (hasRenderedLiveInitialBatch) {
+              state.rawFilteredRegistry = state.allMediaRegistry.filter(m => state.rawSelectedCategories.has(m.category));
+              updateRawPaginationUI();
             }
           }
-        }
+        });
 
-        await Promise.all(Array.from({ length: concurrency }, () => worker()));
-        state.isExtractionRunning = false;
-        
-        dom.dlStatusTitle.textContent = "Extraction complete!";
-        dom.dlStatusDetail.textContent = `All ${formatNumber(savedCount)} available files downloaded into /disdump-download.`;
+        if (result.storageFull) dom.dlStatusTitle.textContent = "Export stopped: storage is full";
+        else if (cancelled) dom.dlStatusTitle.textContent = "Export cancelled";
+        else dom.dlStatusTitle.textContent = result.failed ? "Export finished with errors" : "Export finished";
+        dom.dlStatusDetail.textContent = describeExportResult(result);
+        if (!cancelled && !result.storageFull) dom.dlProgressBar.style.width = "100%";
         
         renderBadgeUI();
         updateTimelineBounds();
         applyRawFiltersAndPaginate();
 
-        setTimeout(() => {
-          openCompletionModal("download");
-        }, 600);
+        if (!cancelled || result.storageFull) {
+          setTimeout(() => {
+            openCompletionModal("download", { ...result, summary: describeExportResult(result) });
+          }, 600);
+        }
 
       } catch (err) {
-        state.isExtractionRunning = false;
-        if (err.name === "SecurityError") {
+        controller.abort();
+        if (cancelled) {
+          dom.dlStatusTitle.textContent = "Export cancelled";
+          dom.dlStatusDetail.textContent = "No files were downloaded.";
+        } else if (err.name === "SecurityError") {
           alert("Browser Security Notice: Browsers block selecting root folders (like Downloads or Desktop) directly. Please open Downloads, create a new folder (e.g. 'MyDiscordMedia'), and select that folder.");
         } else if (err.name !== "AbortError") {
+          if (started) {
+            dom.dlStatusTitle.textContent = "Export failed";
+            dom.dlStatusDetail.textContent = err.message;
+          }
           alert("Export failed: " + err.message);
         }
+      } finally {
+        setExtractionRunning(false);
+        dom.btnCancelExport.classList.add("hidden");
       }
     });
   }
