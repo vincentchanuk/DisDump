@@ -15,7 +15,7 @@ DisDump downloads those attachments directly through the browser:
 1. **In-Memory Stream Parsing:** Using `fflate`, DisDump reads your message logs in memory, without uploading them to any server.
 2. **Attachment URL Extraction:** It scans message content and attachment properties for Discord CDN URLs (`cdn.discordapp.com` and `media.discordapp.net`).
 3. **Timestamp Normalization:** DisDump prefixes each filename with the message timestamp in UTC, falling back to the attachment ID's creation time when unavailable, and the attachment ID (e.g., `YYYY-MM-DD_HH-MM-SS_<attachment-id>_filename.png`), so files in each folder sort chronologically.
-4. **Direct Disk Writes:** Using the browser's native **File System Access API** (`showDirectoryPicker`), DisDump downloads up to 16 files at a time and writes them to extension-based folders on your drive (`/png/`, `/jpg/`, `/mp4/`, `/pdf/`). This requires a Chromium-based browser such as Chrome or Edge.
+4. **Direct Disk Writes:** Using the browser's native **File System Access API** (`showDirectoryPicker`), DisDump downloads up to 16 files at a time and writes them to extension-based folders on your drive (`/png/`, `/jpg/`, `/mp4/`, `/pdf/`). Running an export again with the same folder downloads only the files that are missing. This requires a Chromium-based browser such as Chrome or Edge.
 
 ![Organized Folder Structure](assets/5.png)
 
