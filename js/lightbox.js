@@ -50,7 +50,7 @@ export async function openLightbox(item, showTags = true) {
     audio.autoplay = true;
     dom.mediaContainer.appendChild(audio);
   } else {
-    dom.mediaContainer.innerHTML = `<div class="generic-file-icon" style="font-size: 5rem;">📄</div>`;
+    dom.mediaContainer.innerHTML = `<div class="generic-file-icon">📄</div>`;
   }
 
   if (showTags) {

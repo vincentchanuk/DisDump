@@ -114,13 +114,10 @@
   </script>
 
   <!-- Typography & Libraries -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-
+  <link rel="stylesheet" href="vendor/fonts/fonts.css" />
   <link rel="stylesheet" href="style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/fflate@0.8.2/umd/index.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/sql-wasm.js"></script>
+  <script src="vendor/fflate/index.js"></script>
+  <script src="vendor/sql.js/sql-wasm.js"></script>
 </head>
 <body>
   <div class="app-container">
@@ -176,7 +173,7 @@
         <span id="dlStatusDetail" class="dl-detail">0% • 0 / 0</span>
       </div>
       <div class="dl-progress-track">
-        <div id="dlProgressBar" class="dl-progress-fill" style="width: 0%;"></div>
+        <div id="dlProgressBar" class="dl-progress-fill"></div>
       </div>
       <button id="btnCancelExport" class="btn btn-sm btn-secondary hidden">Cancel</button>
       <button id="btnViewLive" class="btn btn-sm btn-accent">View in Browser &rarr;</button>
@@ -217,7 +214,7 @@
             <h2>Download Attachments</h2>
             <p>Extract all photos, videos, audio, and documents from your Discord <code>package.zip</code></p>
             
-            <input type="file" id="extractorZipInput" accept=".zip" style="display: none;" />
+            <input type="file" id="extractorZipInput" accept=".zip" class="hidden" />
 
             <!-- Interactive Dashed Dropzone -->
             <div class="dropzone-box" id="zipDropzone">
@@ -526,7 +523,7 @@
         <div class="empty-state" id="rawEmptyState">
           <p id="rawEmptyMessage">No media files loaded yet.</p>
           <div class="empty-cta-group" id="rawEmptyCtaGroup">
-            <button class="btn btn-primary" onclick="document.querySelector('[data-tab=\'tabExtractor\']').click()">
+            <button class="btn btn-primary" id="btnEmptyDownload">
               Download from <code>package.zip</code>
             </button>
             <button class="btn btn-secondary" id="btnEmptyOpenFolder">
@@ -821,15 +818,7 @@
   </div>
 
   <!-- Cloudflare Web Analytics (Production Only) -->
-  <script>
-    if (window.location.hostname === "dump.vincentchan.uk") {
-      const beacon = document.createElement("script");
-      beacon.defer = true;
-      beacon.src = "https://static.cloudflareinsights.com/beacon.min.js";
-      beacon.setAttribute("data-cf-beacon", '{"token": "5bbf7b2027bc459f80dc40302520f229"}');
-      document.body.appendChild(beacon);
-    }
-  </script>
+  <script type="module" src="js/analytics.js"></script>
 
   <!-- ES Module Entry Point -->
   <script type="module" src="app.js"></script>

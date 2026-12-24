@@ -73,11 +73,12 @@ export function openCompletionModal(type, result = null) {
           </svg>
           Support on Ko-fi
         </a>
-        <button class="btn btn-primary btn-modal-action" onclick="document.getElementById('supportModal').classList.add('hidden')">
+        <button class="btn btn-primary btn-modal-action" id="btnViewAttachments">
           View My Attachments
         </button>
       </div>
     `;
+    document.getElementById("btnViewAttachments").addEventListener("click", () => dom.supportModal.classList.add("hidden"));
   }
   dom.supportModal.classList.remove("hidden");
 }

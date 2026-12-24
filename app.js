@@ -6,7 +6,7 @@ import { setupRawBrowserEvents, applyRawFiltersAndPaginate } from "./js/raw-brow
 import { setupAiSearchEvents, applyAiFiltersAndPaginate } from "./js/ai-search.js";
 import { setupExtractorEvents, loadDemoVault } from "./js/extractor.js";
 
-// Global Tab Switcher accessible to inline handlers
+// Global Tab Switcher shared by the modules
 window.switchTab = function(targetId) {
   if (dom.supportModal) dom.supportModal.classList.add("hidden");
   if (dom.browserWarningModal) dom.browserWarningModal.classList.add("hidden");
@@ -32,6 +32,7 @@ function setupNavigation() {
     tab.addEventListener("click", () => window.switchTab(tab.dataset.tab));
   });
   dom.navBrand.addEventListener("click", () => window.switchTab("tabExtractor"));
+  dom.btnEmptyDownload.addEventListener("click", () => window.switchTab("tabExtractor"));
   dom.btnViewLive.addEventListener("click", () => window.switchTab("tabRawBrowser"));
 }
 

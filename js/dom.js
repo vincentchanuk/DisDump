@@ -34,6 +34,7 @@ export const dom = {
   rawEmptyState: document.getElementById("rawEmptyState"),
   rawEmptyMessage: document.getElementById("rawEmptyMessage"),
   rawEmptyCtaGroup: document.getElementById("rawEmptyCtaGroup"),
+  btnEmptyDownload: document.getElementById("btnEmptyDownload"),
 
   rawTopPagination: document.getElementById("rawTopPagination"),
   rawBottomPagination: document.getElementById("rawBottomPagination"),

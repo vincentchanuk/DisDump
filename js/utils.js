@@ -65,7 +65,7 @@ export function extractDateFromFilename(filename) {
 export async function initSql() {
   if (!state.sqlEngine) {
     state.sqlEngine = await initSqlJs({
-      locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.12.0/${file}`
+      locateFile: file => `vendor/sql.js/${file}`
     });
   }
 }
