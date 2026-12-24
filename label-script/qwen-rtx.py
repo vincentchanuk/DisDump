@@ -179,12 +179,10 @@ def extract_field_fallback(raw_text: str, field_name: str) -> str:
     return ""
 
 def clean_vlm_output(raw_text: str) -> tuple[str, str]:
-    if not re.search(r'"(?:game_or_type|visual_tags|ocr_text)"\s*:', raw_text):
-        raise ValueError("the model returned no usable labels")
-
     ocr_text = ""
     game_title = ""
     tags = ""
+    malformed = False
 
     clean_str = re.sub(r"^```(?:json)?|```$", "", raw_text.strip(), flags=re.MULTILINE).strip()
 
@@ -194,6 +192,7 @@ def clean_vlm_output(raw_text: str) -> tuple[str, str]:
         tags = str(data.get("visual_tags", "")).strip()
         ocr_text = str(data.get("ocr_text", "")).strip()
     except Exception:
+        malformed = True
         game_title = extract_field_fallback(raw_text, "game_or_type")
         tags = extract_field_fallback(raw_text, "visual_tags")
         ocr_text = extract_field_fallback(raw_text, "ocr_text")
@@ -225,6 +224,10 @@ def clean_vlm_output(raw_text: str) -> tuple[str, str]:
 
     combined_tags = ", ".join(cleaned_tokens)
     combined_tags = enrich_tags_with_groupings(combined_tags)
+
+    # Valid JSON may be blank, but a broken reply with nothing in it is a failure
+    if malformed and not ocr_text and not combined_tags:
+        raise ValueError("the model returned no usable labels")
 
     # SQLite rejects unpaired surrogates, which a cut-off \uXXXX pair can leave behind.
     return tuple(v.encode("utf-8", "replace").decode() for v in (ocr_text, combined_tags))

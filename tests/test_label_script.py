@@ -27,8 +27,8 @@ def load_script():
     return module
 
 
-def reply(ocr="hello", tags="red car"):
-    return json.dumps({"game_or_type": "Meme", "visual_tags": tags, "ocr_text": ocr})
+def reply(ocr="hello", kind="Meme"):
+    return json.dumps({"game_or_type": kind, "visual_tags": "", "ocr_text": ocr})
 
 
 class ParsingTests(unittest.TestCase):
@@ -114,20 +114,22 @@ class IndexingTests(unittest.TestCase):
         self.assertEqual(self.rows(), {f"{i}.png": f"{i}.png" for i in range(8)})
 
     def test_failed_images_are_reported_and_retried(self):
-        self.add_images("a.png", "b.png", "bad.png", "unreadable.png", "prose.png")
+        self.add_images("a.png", "b.png", "bad.png", "unreadable.png", "prose.png", "cut.png")
+
+        broken = {"prose.png": "Sorry, no.", "cut.png": '{"game_or_type": "Photo", "ocr_text":'}
 
         def generate(names):
             if "bad.png" in names:
                 raise RuntimeError("boom")
-            return ["Sorry, no." if n == "prose.png" else reply() for n in names]
+            return [broken.get(n) or reply() for n in names]
 
         _, output = self.run_main(generate)
         self.assertEqual(set(self.rows()), {"a.png", "b.png"})
-        for line in ["bad.png: boom", "unreadable.png: could not read", "prose.png: the model"]:
+        for line in ["bad.png: boom", "unreadable.png: could not read", "prose.png: the model", "cut.png: the model"]:
             self.assertIn(line, output)
 
         self.run_main(lambda names: [reply() for _ in names])
-        self.assertEqual(set(self.rows()), {"a.png", "b.png", "bad.png", "prose.png"})
+        self.assertEqual(set(self.rows()), {"a.png", "b.png", "bad.png", "prose.png", "cut.png"})
 
     def test_old_blank_rows_are_retried_once(self):
         self.add_images("blank.png", "tagged.png")
@@ -137,8 +139,9 @@ class IndexingTests(unittest.TestCase):
         conn.commit()
         conn.close()
 
-        batches, _ = self.run_main(lambda names: [reply(ocr="", tags="") for _ in names])
+        batches, _ = self.run_main(lambda names: [reply(ocr="", kind="Photo") for _ in names])
         self.assertEqual(batches, [1])
+        self.assertEqual(self.rows(), {"blank.png": "", "tagged.png": ""})
         batches, _ = self.run_main(lambda names: self.fail("already indexed"))
         self.assertEqual(batches, [])
 
